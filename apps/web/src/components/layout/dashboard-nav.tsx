@@ -2,6 +2,8 @@ import Link from 'next/link';
 
 const LINKS = [
   { href: '/dashboard', label: 'Overview' },
+  { href: '/dashboard/students', label: 'Students' },
+  { href: '/dashboard/seat-map', label: 'Seat map' },
   { href: '/dashboard/branches', label: 'Branches' },
   { href: '/dashboard/staff', label: 'Staff' },
   { href: '/dashboard/account', label: 'My account' },

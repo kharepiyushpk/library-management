@@ -3,7 +3,8 @@ import type { AuthUser, Branch, BranchSummary, Holiday } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import { rethrowUniqueViolation } from '../../common/utils/prisma-errors.js';
 import { BranchAccess } from './branch-access.service.js';
-import { dateOnly, toBranch, toBranchSummary, toHoliday } from './branch-mapper.js';
+import { toDbDate } from '../../common/utils/dates.js';
+import { toBranch, toBranchSummary, toHoliday } from './branch-mapper.js';
 
 export interface CreateBranchData {
   name: string;
@@ -117,7 +118,7 @@ export class BranchesService {
     await this.access.require(actor, branchId, 'layout');
     try {
       const holiday = await this.prisma.holiday.create({
-        data: { libraryId: actor.libraryId, branchId, date: dateOnly(data.date), name: data.name },
+        data: { libraryId: actor.libraryId, branchId, date: toDbDate(data.date), name: data.name },
       });
       return toHoliday(holiday);
     } catch (error) {

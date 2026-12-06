@@ -79,10 +79,9 @@ export const updateSeatsSchema = z
     message: 'A seat number can only be changed one seat at a time',
     path: ['label'],
   })
-  .refine(
-    (v) => [v.label, v.type, v.hasAc, v.hasLocker, v.status].some((x) => x !== undefined),
-    { message: 'Nothing to update' },
-  );
+  .refine((v) => [v.label, v.type, v.hasAc, v.hasLocker, v.status].some((x) => x !== undefined), {
+    message: 'Nothing to update',
+  });
 export type UpdateSeatsInput = z.input<typeof updateSeatsSchema>;
 
 export const removeSeatsSchema = z.object({ seatIds });

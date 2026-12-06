@@ -11,10 +11,10 @@ export const emailField = z.preprocess(
   z.email('Enter a valid email address').trim().toLowerCase().max(254).optional(),
 );
 
-export const phoneField = z.preprocess(
-  blankToUndefined,
+/** A 10-digit Indian mobile number (+91 / 0 prefixes and spaces allowed), normalised to 10 digits. */
+const phoneValue = (message?: string) =>
   z
-    .string()
+    .string(message)
     .trim()
     .transform((value, ctx) => {
       const phone = normalizeIndianPhone(value);
@@ -23,8 +23,13 @@ export const phoneField = z.preprocess(
         return z.NEVER;
       }
       return phone;
-    })
-    .optional(),
+    });
+
+export const phoneField = z.preprocess(blankToUndefined, phoneValue().optional());
+
+export const requiredPhoneField = z.preprocess(
+  blankToUndefined,
+  phoneValue('Enter the mobile number'),
 );
 
 export const passwordField = z
@@ -36,7 +41,10 @@ export const nameField = z.string().trim().min(2, 'Too short').max(100, 'Too lon
 
 /** Optional text: "" or spaces become undefined (not given). */
 export const optionalText = (max: number) =>
-  z.preprocess(blankToUndefined, z.string().trim().max(max, `At most ${max} characters`).optional());
+  z.preprocess(
+    blankToUndefined,
+    z.string().trim().max(max, `At most ${max} characters`).optional(),
+  );
 
 /** Text that a form can clear: "" becomes null. Absent stays undefined (unchanged). */
 export const clearableText = (max: number) =>
@@ -55,7 +63,8 @@ export const booleanField = z.preprocess((value) => {
 /** A whole number; form strings are converted, "" counts as not given. */
 export const intField = (min: number, max: number, label = 'Value') =>
   z.preprocess(
-    (value) => (typeof value === 'string' ? (value.trim() === '' ? undefined : Number(value)) : value),
+    (value) =>
+      typeof value === 'string' ? (value.trim() === '' ? undefined : Number(value)) : value,
     z
       .number(`${label} must be a number`)
       .int(`${label} must be a whole number`)

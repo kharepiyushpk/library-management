@@ -15,7 +15,8 @@ const PINCODE_PATTERN = /^[1-9]\d{5}$/;
 
 const blankToUndefined = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
-const blankToNull = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? null : value);
+const blankToNull = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
 
 const gstin = z
   .string()
@@ -25,9 +26,15 @@ const gstin = z
 const pincode = z.string().trim().regex(PINCODE_PATTERN, 'Enter a valid 6-digit PIN code');
 
 /** Opening hours: both times, or neither, unless the branch is open 24 hours. */
-const hoursRule = (value: { openTime?: number | null; closeTime?: number | null; open24Hours?: boolean }) =>
-  value.open24Hours === true || (value.openTime == null) === (value.closeTime == null);
-const hoursMessage = { message: 'Give both opening and closing time, or neither', path: ['closeTime'] };
+const hoursRule = (value: {
+  openTime?: number | null;
+  closeTime?: number | null;
+  open24Hours?: boolean;
+}) => value.open24Hours === true || (value.openTime == null) === (value.closeTime == null);
+const hoursMessage = {
+  message: 'Give both opening and closing time, or neither',
+  path: ['closeTime'],
+};
 
 export const createBranchSchema = z
   .object({

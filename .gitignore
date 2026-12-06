@@ -14,3 +14,6 @@ README.md
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Local student files (STORAGE_DRIVER=local)
+apps/api/uploads

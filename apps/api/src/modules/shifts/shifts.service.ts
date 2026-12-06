@@ -93,6 +93,9 @@ export class ShiftsService {
         `${plans} plan${plans === 1 ? ' uses' : 's use'} this shift. Delete those plans or switch the shift off instead.`,
       );
     }
+    if (await this.prisma.booking.count({ where: { shiftId: id }, take: 1 })) {
+      throw new ConflictException('Students have been booked in this shift. Switch it off instead of deleting it.');
+    }
     await this.prisma.shift.delete({ where: { id } });
   }
 

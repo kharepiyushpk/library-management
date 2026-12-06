@@ -1,5 +1,6 @@
 import { formatTime, type Branch as BranchDto, type BranchSummary, type Holiday as HolidayDto } from '@libms/shared';
 import type { Branch, Holiday } from '../../generated/prisma/client.js';
+import { fromDbDate } from '../../common/utils/dates.js';
 
 export function toBranch(branch: Branch): BranchDto {
   return {
@@ -30,12 +31,7 @@ export function toHoliday(holiday: Holiday): HolidayDto {
   return {
     id: holiday.id,
     branchId: holiday.branchId,
-    date: holiday.date.toISOString().slice(0, 10),
+    date: fromDbDate(holiday.date),
     name: holiday.name,
   };
-}
-
-/** "2026-12-25" → the Date Prisma stores in a DATE column. */
-export function dateOnly(value: string): Date {
-  return new Date(`${value}T00:00:00.000Z`);
 }

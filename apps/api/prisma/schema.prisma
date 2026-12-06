@@ -1,5 +1,6 @@
 // Sprints 0–1: tenants (libraries), users and login tokens.
-// Sprint 2: branches, floors, seats, shifts, plans, holidays. Later sprints add students, bookings, fees.
+// Sprint 2: branches, floors, seats, shifts, plans, holidays.
+// Sprint 3: students and bookings (seat + shift + dates). Later sprints add fees.
 // Every tenant table carries library_id; queries always filter by the caller's library.
 generator client {
   provider     = "prisma-client"
@@ -123,6 +124,8 @@ model Branch {
   plans       Plan[]
   holidays    Holiday[]
   users       UserBranch[]
+  students    Student[]
+  bookings    Booking[]
 
   @@unique([libraryId, name])
   @@map("branches")
@@ -179,6 +182,7 @@ model Seat {
   status    SeatStatus @default(ACTIVE)
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
+  bookings  Booking[]
 
   @@unique([floorId, label])
   @@unique([floorId, row, col])
@@ -201,6 +205,7 @@ model Shift {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
   plans       Plan[]
+  bookings    Booking[]
 
   @@unique([branchId, name])
   @@index([libraryId])
@@ -225,6 +230,7 @@ model Plan {
   isActive             Boolean          @default(true) @map("is_active")
   createdAt            DateTime         @default(now()) @map("created_at")
   updatedAt            DateTime         @updatedAt @map("updated_at")
+  bookings             Booking[]
 
   @@unique([branchId, name])
   @@index([shiftId])
@@ -244,4 +250,112 @@ model Holiday {
   @@unique([branchId, date])
   @@index([libraryId])
   @@map("holidays")
+}
+
+enum StudentStatus {
+  ACTIVE
+  LEFT
+  BLOCKED
+}
+
+enum IdProofType {
+  AADHAAR
+  PAN
+  VOTER_ID
+  DRIVING_LICENCE
+  PASSPORT
+  COLLEGE_ID
+  OTHER
+}
+
+enum BookingStatus {
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+enum BookingEndReason {
+  SEAT_CHANGE
+  SWAP
+  LEFT
+  ENDED_EARLY
+  CANCELLED
+}
+
+/// A member of the library. Not a login (the student portal comes later).
+model Student {
+  id            String        @id @default(uuid()) @db.Uuid
+  libraryId     String        @map("library_id") @db.Uuid
+  branchId      String        @map("branch_id") @db.Uuid
+  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  /// Runs 1, 2, 3 … per library, like a paper admission register.
+  admissionNo   Int           @map("admission_no")
+  name          String
+  phone         String
+  whatsapp      String?
+  email         String?
+  address       String?
+  guardianName  String?       @map("guardian_name")
+  guardianPhone String?       @map("guardian_phone")
+  examGoal      String?       @map("exam_goal")
+  dateOfBirth   DateTime?     @map("date_of_birth") @db.Date
+  idProofType   IdProofType?  @map("id_proof_type")
+  /// Only the last 4 characters of the ID number.
+  idProofLast4  String?       @map("id_proof_last4")
+  /// Storage keys of private files.
+  photoKey      String?       @map("photo_key")
+  idProofKey    String?       @map("id_proof_key")
+  notes         String?
+  status        StudentStatus @default(ACTIVE)
+  joinedOn      DateTime      @map("joined_on") @db.Date
+  createdById   String?       @map("created_by_id") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  bookings      Booking[]
+
+  @@unique([libraryId, admissionNo])
+  @@unique([libraryId, phone])
+  @@index([branchId])
+  @@map("students")
+}
+
+/// One student on one seat for one shift over a date range (both days included).
+/// The database refuses two bookings (not CANCELLED) of a seat, or of a student, whose dates and shift times
+/// overlap (exclusion constraints on the generated period and time_slots columns).
+model Booking {
+  id                String            @id @default(uuid()) @db.Uuid
+  libraryId         String            @map("library_id") @db.Uuid
+  branchId          String            @map("branch_id") @db.Uuid
+  branch            Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  studentId         String            @map("student_id") @db.Uuid
+  student           Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  seatId            String            @map("seat_id") @db.Uuid
+  seat              Seat              @relation(fields: [seatId], references: [id], onDelete: Restrict)
+  shiftId           String            @map("shift_id") @db.Uuid
+  shift             Shift             @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  planId            String            @map("plan_id") @db.Uuid
+  plan              Plan              @relation(fields: [planId], references: [id], onDelete: Restrict)
+  startDate         DateTime          @map("start_date") @db.Date
+  endDate           DateTime          @map("end_date") @db.Date
+  /// The shift's times when booked (minutes from midnight), so later shift edits do not move old bookings.
+  startMinute       Int               @map("start_minute")
+  endMinute         Int               @map("end_minute")
+  status            BookingStatus     @default(ACTIVE)
+  endedReason       BookingEndReason? @map("ended_reason")
+  /// The booking this one continues (seat change or swap): same plan period, no new fee.
+  previousBookingId String?           @map("previous_booking_id") @db.Uuid
+  previousBooking   Booking?          @relation("BookingContinuation", fields: [previousBookingId], references: [id], onDelete: SetNull)
+  continuations     Booking[]         @relation("BookingContinuation")
+  createdById       String?           @map("created_by_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  /// Generated by the database: daterange(start_date, end_date, '[]').
+  period            Unsupported("daterange")?      @default(dbgenerated())
+  /// Generated by the database: the shift's minutes of the day as an int4multirange.
+  timeSlots         Unsupported("int4multirange")? @default(dbgenerated()) @map("time_slots")
+
+  @@index([studentId])
+  @@index([seatId])
+  @@index([branchId, startDate, endDate])
+  @@map("bookings")
 }

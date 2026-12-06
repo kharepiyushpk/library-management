@@ -7,4 +7,6 @@ export const can = {
   manageBranches: (role: Role) => role === 'OWNER',
   setPrices: (role: Role) => role === 'OWNER',
   editLayout: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+  cancelBookings: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+  deleteStudents: (role: Role) => role === 'OWNER',
 };

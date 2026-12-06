@@ -29,6 +29,20 @@ services:
         value: "0"
       - key: AUTH_RATE_LIMIT
         value: "10"
+      # Student photos and ID proofs: Render's disk is wiped on every deploy, so files go to
+      # an S3-compatible bucket (Cloudflare R2's free tier works). See docs/deployment/render.md.
+      - key: STORAGE_DRIVER
+        sync: false # s3 once the bucket below is set; left empty, uploads are lost on each deploy
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_ENDPOINT
+        sync: false # e.g. https://<account-id>.r2.cloudflarestorage.com
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
 
   - type: web
     name: libms-web

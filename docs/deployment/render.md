@@ -45,6 +45,27 @@ creates them together. The web server calls the API over its public HTTPS URL.
    under **Environment** and redeploy that service.
 5. In the `libms-api` logs you should see Prisma apply the migrations, then Nest start.
 
+## 2b. File storage for student photos and ID proofs (Cloudflare R2)
+
+Render's disk is wiped on every deploy, so uploaded files must go to a bucket. Cloudflare R2's free
+tier (10 GB) is enough for a pilot.
+
+1. Cloudflare dashboard → **R2** → create a bucket, e.g. `libms-files` (keep it private; the API
+   streams files to signed-in users, nothing is public).
+2. **R2 → Manage API tokens → Create API token** with *Object Read & Write* on that bucket. Copy the
+   access key ID, secret access key and the S3 endpoint (`https://<account-id>.r2.cloudflarestorage.com`).
+3. In `libms-api` → **Environment**, set:
+
+| Variable | Value |
+| --- | --- |
+| `STORAGE_DRIVER` | `s3` |
+| `S3_BUCKET` | the bucket name |
+| `S3_ENDPOINT` | the S3 endpoint from step 2 |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | the token's keys |
+
+   `S3_REGION` stays `auto`. With `STORAGE_DRIVER` empty the API still starts, but files are stored on
+   the service's own disk and disappear on the next deploy.
+
 ## 3. Check the deployment
 
 1. Open `https://libms-api.onrender.com/api/health` → `{"status":"ok","database":"up",...}`.

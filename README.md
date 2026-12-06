@@ -15,7 +15,8 @@ Multi-tenant software for self-study libraries (reading rooms): seats, shifts, s
 | 1 — Auth and tenancy | Signup, login, tokens, staff logins, roles, tenant isolation | Done |
 | Deploy prep | Dockerfiles, Render Blueprint + Neon guide, per-user rate limit behind the web server | Done |
 | 2 — Library setup | Branches, floors with seat maps, shifts, plans, holidays, setup wizard, staff branches | Done |
-| 3 — Students and seat allotment | Admission, seat + shift booking with clash check | Next |
+| 3 — Students and seat allotment | Admission with photo/ID, student list, live seat map, booking with database clash check, seat change/swap, expiry | Done |
+| 4 — Fees and payments | Fee collection, receipts, dues | Next |
 
 ## Folder structure
 
@@ -28,22 +29,24 @@ apps/
       config/               env validation (Zod)
       database/             PrismaService
       common/               decorators, guards, utils shared by modules
-      modules/<feature>/    one folder per feature: auth, staff, health, branches, floors, shifts, plans
+      modules/<feature>/    one folder per feature: auth, staff, health, branches, floors, shifts, plans,
+                            students, bookings, storage (file disk config)
       generated/            Prisma client (generated, not committed)
     Dockerfile              production image (runs migrations, then the API)
   web/                      Next.js 16 app (port 3000)
     Dockerfile              production image (Next.js standalone server)
     src/
-      app/                  routes: /, /login, /signup, /dashboard/... (branches, setup, staff)
+      app/                  routes: /, /login, /signup, /dashboard/... (students, seat-map, branches, setup, staff),
+                            /files/students/:id/:kind (private photo / ID proof proxy)
       components/ui|layout  reusable UI pieces
       features/<feature>/   forms and server actions per feature
       lib/                  API client, session cookies, data loaders, role checks
       proxy.ts              redirects + silent token refresh
 packages/
-  shared/                   Zod schemas, types, constants, time/money/seat-grid helpers used by api and web
+  shared/                   Zod schemas, types, constants, time/money/date/seat-grid helpers used by api and web
 tests/
   helpers/                  test app, fixtures, env loading
-  sprint-00/ … sprint-02/   tests per sprint (*.unit.test.ts, *.e2e.test.ts)
+  sprint-00/ … sprint-03/   tests per sprint (*.unit.test.ts, *.e2e.test.ts)
 docs/deployment/            deployment guides (render.md, northflank.md)
 render.yaml                 Render Blueprint (web + api services)
 .github/workflows/ci.yml    CI on every push (checks + Docker image builds)
@@ -75,7 +78,7 @@ cd apps/api && PORT=4100 WEB_ORIGIN=http://localhost:3100 pnpm dev
 cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 ```
 
-## API (Sprints 1–2)
+## API (Sprints 1–3)
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
@@ -105,7 +108,16 @@ cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 | GET, POST | /api/branches/:id/shifts (+ /bulk) | view: assigned · add: owner, manager | shifts as "HH:MM"; past midnight and 24 hours allowed |
 | PATCH, DELETE | /api/shifts/:id | owner, manager | edit, switch off; delete refused while plans use it |
 | GET, POST | /api/branches/:id/plans | view: assigned · add: owner | price, admission, deposit, locker fee (all in paise) |
-| PATCH, DELETE | /api/plans/:id | owner | reprice, switch off, delete |
+| PATCH, DELETE | /api/plans/:id | owner | reprice, switch off, delete (refused once booked; switch off instead) |
+| GET, POST | /api/students | staff roles (own branches) | list (filter, search, shift, pages) · admit, optionally with a seat booking |
+| GET, PATCH | /api/students/:id | staff roles | profile with all bookings · edit details |
+| DELETE | /api/students/:id | owner | delete with bookings and files |
+| POST | /api/students/:id/status | staff roles | ACTIVE / LEFT (ends seats today, cancels later ones) / BLOCKED |
+| PUT, GET, DELETE | /api/students/:id/photo, /id-proof | staff roles | upload (multipart "file"; type checked from the bytes), stream, remove |
+| POST | /api/students/:id/bookings | staff roles | book a seat: plan + seat + start date (end date from the plan) |
+| POST | /api/bookings/:id/change-seat, /swap, /end | staff roles | move from a date, swap with another booking, end early |
+| POST | /api/bookings/:id/cancel | owner, manager | void a booking (frees its dates) |
+| GET | /api/branches/:id/occupancy | staff roles | seat states for a shift on a day, or free over a plan's whole period |
 
 "Manager" above means a manager assigned to that branch. Money is stored in paise (₹1 = 100) as whole numbers.
 
@@ -125,6 +137,15 @@ Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per 
 - **Shifts** show which other shifts they clash with (`shiftsOverlap` in `packages/shared`); Sprint 3 uses the same rule so a seat is never sold twice for overlapping times.
 - **Branch access**: owners reach every branch; managers and staff only the branches ticked for them on the Staff page. A library's first branch is given to existing staff automatically, and new logins get the only branch when there is just one.
 
+## Students and seats (Sprint 3)
+
+- **Admission** (`/dashboard/students/new`): details, ID proof type with only the last 4 digits, photo and ID scan, plan + start date, and a seat picked on the room map (only seats free for that shift over the whole plan period can be picked). Files are uploaded after the student is saved, through `/files/students/:id/:kind` (server actions cap bodies at 1 MB).
+- **No double booking**: PostgreSQL exclusion constraints (`btree_gist`) on `bookings` refuse a seat, or a student, booked twice for overlapping dates and shift times (shifts past midnight included); cancelled bookings don't count. The API also checks first to give a clear message; a race between two counters ends in a 409.
+- **Status**: membership is worked out from bookings (active, expiring within 7 days, starts later, expired, no seat); the student's own status is active / left / blocked.
+- **Seat change and swap** split a booking: the old one ends the day before, a continuation runs on the new seat (a move on the first day just changes the seat).
+- **Seat map** (`/dashboard/seat-map`): per shift and day, green free, red booked, orange ending soon; a taken seat opens its student.
+- **Files**: `STORAGE_DRIVER=local` (folder `apps/api/uploads`, development), `s3` (Cloudflare R2 or any S3-compatible bucket, production) or `memory` (tests). Files are private and served only through the API.
+
 ## Deployment (Render + Neon)
 
 Step-by-step guide: [docs/deployment/render.md](docs/deployment/render.md). In short:
@@ -132,6 +153,7 @@ Step-by-step guide: [docs/deployment/render.md](docs/deployment/render.md). In s
 - `render.yaml` (Blueprint) creates two free Docker web services in Singapore: `libms-api` (`apps/api/Dockerfile`, runs `prisma migrate deploy` on start) and `libms-web` (`apps/web/Dockerfile`).
 - Database: Neon free PostgreSQL; its direct (not pooled) connection string goes in `DATABASE_URL`.
 - Render generates `JWT_SECRET` and the shared `INTERNAL_API_KEY`; you enter `DATABASE_URL`, `WEB_ORIGIN` and `API_URL`.
+- Student photos/ID proofs need a bucket (Render's disk is wiped on deploy): set `STORAGE_DRIVER=s3` and the R2 variables (guide section 2b).
 - Free services sleep after 15 minutes idle (first request then takes about a minute).
 
 Northflank was tried first but its signup was refused; its guide stays in [docs/deployment/northflank.md](docs/deployment/northflank.md).

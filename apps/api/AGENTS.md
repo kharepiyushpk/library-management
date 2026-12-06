@@ -36,5 +36,7 @@ In this project:
 - All tests live in the repo-root `tests/` folder, one folder per sprint (`tests/sprint-XX`): `*.unit.test.ts` and `*.e2e.test.ts` (needs the Docker database). Run `pnpm test` and `pnpm test:e2e` from the repo root.
 - Every route needs a signed-in user unless marked `@Public()`; restrict by role with `@Roles(...)`. Every query on tenant data must filter by the caller's `libraryId`.
 - Branch data (floors, seats, shifts, plans, holidays) goes through `BranchAccess.require(user, branchId, 'view' | 'layout' | 'owner')` from `modules/branches`: owners reach every branch, managers and staff only their assigned ones (`user_branches`).
-- Money is whole paise (`Int`); times of day are minutes from midnight in the database and "HH:MM" in the API.
+- Money is whole paise (`Int`); times of day are minutes from midnight in the database and "HH:MM" in the API. Dates are `@db.Date` in the database and "YYYY-MM-DD" (India's date, `todayInIndia`) in the API; convert with `common/utils/dates.ts`.
+- Seat clashes are enforced by the database: exclusion constraints on `bookings` (generated `period` and `time_slots` columns, declared `Unsupported(...)` + `dbgenerated()` in the schema; never write them). `BookingsService` checks first for a clear message and maps SQLSTATE 23P01 to 409. Bookings with `status <> 'CANCELLED'` count.
+- Student files go to the `private` disk of `@nestjs/storage` (`STORAGE_DRIVER` local / s3 / memory); detect the type from the bytes (`detectContentType`), serve with `serveFile`.
 - Use only stable package versions and no deprecated APIs.

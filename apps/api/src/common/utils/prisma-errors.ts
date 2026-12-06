@@ -15,3 +15,21 @@ export function rethrowUniqueViolation(error: unknown, message = 'Already exists
   }
   throw error;
 }
+
+/** A row another row still points at (onDelete: Restrict), e.g. a seat with bookings. */
+export function isForeignKeyViolation(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') return true;
+  return /foreign key constraint|23503/i.test(errorText(error));
+}
+
+/** The database's clash rule (exclusion constraint, SQLSTATE 23P01) refused a booking. */
+export function isExclusionViolation(error: unknown): boolean {
+  return /23P01|exclusion constraint|bookings_no_(seat|student)_clash/i.test(errorText(error));
+}
+
+function errorText(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const meta = (error as { meta?: unknown }).meta;
+  const cause = (error as { cause?: unknown }).cause;
+  return [error.message, JSON.stringify(meta ?? {}), cause instanceof Error ? cause.message : ''].join(' ');
+}

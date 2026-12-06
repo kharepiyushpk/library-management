@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser, Plan as PlanDto, PlanDurationUnit } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import { rethrowUniqueViolation } from '../../common/utils/prisma-errors.js';
@@ -88,6 +88,9 @@ export class PlansService {
 
   async remove(actor: AuthUser, id: string): Promise<void> {
     await this.findPlan(actor, id);
+    if (await this.prisma.booking.count({ where: { planId: id }, take: 1 })) {
+      throw new ConflictException('Students have been booked on this plan. Switch it off instead of deleting it.');
+    }
     await this.prisma.plan.delete({ where: { id } });
   }
 

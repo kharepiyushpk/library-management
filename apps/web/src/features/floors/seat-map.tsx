@@ -5,18 +5,7 @@ import { cellKey, type Floor, type Seat } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { addSeatAction, fillFloorAction, removeSeatsAction, updateSeatsAction, type SeatActionResult } from './actions';
-
-function seatClass(seat: Seat, selected: boolean): string {
-  const tone =
-    seat.status === 'UNDER_REPAIR'
-      ? 'bg-amber-100 border-amber-400 text-amber-900 line-through dark:bg-amber-950 dark:text-amber-200'
-      : seat.hasAc
-        ? 'bg-sky-50 border-sky-400 text-sky-900 dark:bg-sky-950 dark:text-sky-100'
-        : 'bg-white border-zinc-300 text-zinc-800 dark:bg-zinc-900 dark:border-zinc-600 dark:text-zinc-100';
-  const shape = seat.type === 'CABIN' ? 'rounded-none border-2' : 'rounded-md border';
-  const ring = selected ? 'ring-2 ring-zinc-900 ring-offset-1 dark:ring-zinc-100' : '';
-  return `relative flex size-10 items-center justify-center text-[11px] font-medium ${tone} ${shape} ${ring}`;
-}
+import { SeatGlyph, SeatPatterns } from './seat-glyph';
 
 function describe(seat: Seat): string {
   return [
@@ -178,73 +167,77 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
       {error && <Alert kind="error">{error}</Alert>}
 
       <div className="overflow-x-auto pb-2">
-        <div
-          className={`grid w-max gap-1.5 ${pending ? 'opacity-60' : ''}`}
-          style={{ gridTemplateColumns: `repeat(${floor.cols}, 2.5rem)` }}
-          role="grid"
-          aria-label={`${floor.name} seat map`}
-        >
-          {Array.from({ length: floor.rows * floor.cols }, (_, index) => {
-            const row = Math.floor(index / floor.cols);
-            const col = index % floor.cols;
-            const seat = byCell.get(cellKey({ row, col }));
-            if (seat) {
-              const isSelected = selected.has(seat.id);
+        {/* The room: walls around a floor. Seats side by side form long tables; empty cells are aisles. */}
+        <div className="w-max rounded-lg border-[6px] border-zinc-400 bg-stone-100 p-4 dark:border-zinc-600 dark:bg-stone-900">
+          <SeatPatterns />
+          <div
+            className={`grid gap-x-0 gap-y-5 ${pending ? 'opacity-60' : ''}`}
+            style={{ gridTemplateColumns: `repeat(${floor.cols}, 4rem)` }}
+            role="grid"
+            aria-label={`${floor.name} seat map`}
+          >
+            {Array.from({ length: floor.rows * floor.cols }, (_, index) => {
+              const row = Math.floor(index / floor.cols);
+              const col = index % floor.cols;
+              const seat = byCell.get(cellKey({ row, col }));
+              if (seat) {
+                const isSelected = selected.has(seat.id);
+                return canEdit ? (
+                  <button
+                    key={seat.id}
+                    type="button"
+                    title={describe(seat)}
+                    aria-label={describe(seat)}
+                    aria-pressed={isSelected}
+                    onClick={() => toggle(seat.id)}
+                    className="cursor-pointer rounded-md hover:brightness-95 focus-visible:outline-2 focus-visible:outline-zinc-900"
+                  >
+                    <SeatGlyph seat={seat} selected={isSelected} />
+                  </button>
+                ) : (
+                  <div key={seat.id} title={describe(seat)} role="img" aria-label={describe(seat)}>
+                    <SeatGlyph seat={seat} />
+                  </div>
+                );
+              }
               return canEdit ? (
                 <button
-                  key={seat.id}
+                  key={`${row}:${col}`}
                   type="button"
-                  title={describe(seat)}
-                  aria-label={describe(seat)}
-                  aria-pressed={isSelected}
-                  onClick={() => toggle(seat.id)}
-                  className={`${seatClass(seat, isSelected)} cursor-pointer`}
+                  title="Add a seat here"
+                  aria-label={`Add a seat at row ${row + 1}, position ${col + 1}`}
+                  disabled={pending}
+                  onClick={() => act(() => addSeatAction(floor.id, row, col))}
+                  className="m-1 flex h-16 w-14 items-center justify-center rounded-md border border-dashed border-stone-300 text-lg text-stone-300 hover:border-stone-500 hover:text-stone-500 dark:border-stone-700 dark:text-stone-700"
                 >
-                  {seat.label}
-                  {seat.hasLocker && <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-emerald-500" />}
+                  +
                 </button>
               ) : (
-                <div key={seat.id} title={describe(seat)} className={seatClass(seat, false)}>
-                  {seat.label}
-                  {seat.hasLocker && <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-emerald-500" />}
-                </div>
+                <div key={`${row}:${col}`} className="h-[4.5rem] w-16" aria-hidden />
               );
-            }
-            return canEdit ? (
-              <button
-                key={`${row}:${col}`}
-                type="button"
-                title="Add a seat here"
-                aria-label={`Add a seat at row ${row + 1}, position ${col + 1}`}
-                disabled={pending}
-                onClick={() => act(() => addSeatAction(floor.id, row, col))}
-                className="size-10 rounded-md border border-dashed border-zinc-300 text-zinc-300 hover:border-zinc-500 hover:text-zinc-500 dark:border-zinc-700 dark:text-zinc-700"
-              >
-                +
-              </button>
-            ) : (
-              <div key={`${row}:${col}`} className="size-10" aria-hidden />
-            );
-          })}
+            })}
+          </div>
+          <div className="mt-4 flex justify-center">
+            <span className="rounded-t-md border-x-2 border-t-2 border-zinc-400 bg-white px-6 py-0.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase dark:border-zinc-600 dark:bg-zinc-900">
+              Entrance
+            </span>
+          </div>
         </div>
       </div>
 
-      <ul className="flex flex-wrap gap-4 text-xs text-zinc-600 dark:text-zinc-400">
-        <li className="flex items-center gap-1.5">
-          <span className="size-4 rounded border border-zinc-300 bg-white" /> Non-AC desk
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="size-4 rounded border border-sky-400 bg-sky-50" /> AC
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="size-4 border-2 border-zinc-400" /> Cabin (square)
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="size-1.5 rounded-full bg-emerald-500" /> Locker
-        </li>
-        <li className="flex items-center gap-1.5">
-          <span className="size-4 rounded border border-amber-400 bg-amber-100" /> Under repair
-        </li>
+      <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-600 dark:text-zinc-400">
+        {[
+          { label: 'Desk', seat: { label: '1', type: 'REGULAR', hasAc: false, hasLocker: false, status: 'ACTIVE' } },
+          { label: 'AC desk', seat: { label: '2', type: 'REGULAR', hasAc: true, hasLocker: false, status: 'ACTIVE' } },
+          { label: 'Cabin', seat: { label: '3', type: 'CABIN', hasAc: false, hasLocker: false, status: 'ACTIVE' } },
+          { label: 'With locker', seat: { label: '4', type: 'REGULAR', hasAc: false, hasLocker: true, status: 'ACTIVE' } },
+          { label: 'Under repair', seat: { label: '5', type: 'REGULAR', hasAc: false, hasLocker: false, status: 'UNDER_REPAIR' } },
+        ].map((item) => (
+          <li key={item.label} className="flex items-center gap-1">
+            <SeatGlyph seat={item.seat as Seat} className="h-9 w-8" />
+            {item.label}
+          </li>
+        ))}
       </ul>
     </div>
   );

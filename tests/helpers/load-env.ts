@@ -6,3 +6,6 @@ config({ path: fileURLToPath(new URL('../../apps/api/.env', import.meta.url)), q
 
 // Tests call login/signup many times a minute; the real limit is tested separately.
 process.env.AUTH_RATE_LIMIT = '10000';
+
+// Uploaded files stay in memory during tests.
+process.env.STORAGE_DRIVER = 'memory';

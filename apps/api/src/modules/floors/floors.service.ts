@@ -1,8 +1,23 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { nextSeatLabel, planSeatGrid, type AuthUser, type Floor, type SeatStatus, type SeatType } from '@libms/shared';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  nextSeatLabel,
+  planSeatGrid,
+  type AuthUser,
+  type Floor,
+  type SeatStatus,
+  type SeatType,
+} from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import { rethrowUniqueViolation } from '../../common/utils/prisma-errors.js';
-import type { Floor as FloorRow, Prisma } from '../../generated/prisma/client.js';
+import type {
+  Floor as FloorRow,
+  Prisma,
+} from '../../generated/prisma/client.js';
 import { BranchAccess } from '../branches/branch-access.service.js';
 import { toFloor } from './floor-mapper.js';
 
@@ -69,7 +84,11 @@ export class FloorsService {
   }
 
   /** Creates the floor and, unless told not to, a numbered seat in every cell of its grid. */
-  async create(actor: AuthUser, branchId: string, data: CreateFloorData): Promise<Floor> {
+  async create(
+    actor: AuthUser,
+    branchId: string,
+    data: CreateFloorData,
+  ): Promise<Floor> {
     await this.access.require(actor, branchId, 'layout');
     try {
       const floorId = await this.prisma.$transaction(async (tx) => {
@@ -90,7 +109,9 @@ export class FloorsService {
             prefix: data.seatPrefix,
             startNumber: data.startNumber,
           });
-          await tx.seat.createMany({ data: planned.map((seat) => this.seatRow(floor, seat, data)) });
+          await tx.seat.createMany({
+            data: planned.map((seat) => this.seatRow(floor, seat, data)),
+          });
         }
         return floor.id;
       });
@@ -101,15 +122,24 @@ export class FloorsService {
   }
 
   /** Renames or resizes. A floor cannot shrink past the seats on it. */
-  async update(actor: AuthUser, floorId: string, data: UpdateFloorData): Promise<Floor> {
+  async update(
+    actor: AuthUser,
+    floorId: string,
+    data: UpdateFloorData,
+  ): Promise<Floor> {
     const floor = await this.findFloor(actor, floorId);
     if (data.rows !== undefined || data.cols !== undefined) {
       const edge = await this.prisma.seat.aggregate({
         where: { floorId },
         _max: { row: true, col: true },
       });
-      if ((data.rows ?? floor.rows) <= (edge._max.row ?? -1) || (data.cols ?? floor.cols) <= (edge._max.col ?? -1)) {
-        throw new ConflictException('Seats sit outside the new size. Remove them first.');
+      if (
+        (data.rows ?? floor.rows) <= (edge._max.row ?? -1) ||
+        (data.cols ?? floor.cols) <= (edge._max.col ?? -1)
+      ) {
+        throw new ConflictException(
+          'Seats sit outside the new size. Remove them first.',
+        );
       }
     }
     try {
@@ -122,6 +152,10 @@ export class FloorsService {
 
   async remove(actor: AuthUser, floorId: string): Promise<void> {
     await this.findFloor(actor, floorId);
+    await this.assertNoBookings(
+      { seat: { floorId } },
+      'Seats on this floor have booking history. Mark them under repair instead.',
+    );
     await this.prisma.floor.delete({ where: { id: floorId } });
   }
 
@@ -138,7 +172,12 @@ export class FloorsService {
     });
     const usedLabels = existing.map((seat) => seat.label);
     const startNumber =
-      options.startNumber ?? Number(nextSeatLabel(usedLabels, options.seatPrefix).slice(options.seatPrefix.length));
+      options.startNumber ??
+      Number(
+        nextSeatLabel(usedLabels, options.seatPrefix).slice(
+          options.seatPrefix.length,
+        ),
+      );
     const planned = planSeatGrid({
       rows: floor.rows,
       cols: floor.cols,
@@ -147,18 +186,31 @@ export class FloorsService {
       taken: existing,
       usedLabels,
     });
-    await this.prisma.seat.createMany({ data: planned.map((seat) => this.seatRow(floor, seat, options)) });
+    await this.prisma.seat.createMany({
+      data: planned.map((seat) => this.seatRow(floor, seat, options)),
+    });
     return this.load(floorId);
   }
 
-  async addSeat(actor: AuthUser, floorId: string, data: AddSeatData): Promise<Floor> {
+  async addSeat(
+    actor: AuthUser,
+    floorId: string,
+    data: AddSeatData,
+  ): Promise<Floor> {
     const floor = await this.findFloor(actor, floorId);
     if (data.row >= floor.rows || data.col >= floor.cols) {
       throw new BadRequestException('That position is outside the floor');
     }
     const label =
       data.label ??
-      nextSeatLabel((await this.prisma.seat.findMany({ where: { floorId }, select: { label: true } })).map((s) => s.label));
+      nextSeatLabel(
+        (
+          await this.prisma.seat.findMany({
+            where: { floorId },
+            select: { label: true },
+          })
+        ).map((s) => s.label),
+      );
     try {
       await this.prisma.seat.create({
         data: {
@@ -174,41 +226,81 @@ export class FloorsService {
         },
       });
     } catch (error) {
-      rethrowUniqueViolation(error, 'That seat number or position is already used on this floor');
+      rethrowUniqueViolation(
+        error,
+        'That seat number or position is already used on this floor',
+      );
     }
     return this.load(floorId);
   }
 
-  async updateSeats(actor: AuthUser, floorId: string, data: UpdateSeatsData): Promise<Floor> {
+  async updateSeats(
+    actor: AuthUser,
+    floorId: string,
+    data: UpdateSeatsData,
+  ): Promise<Floor> {
     await this.findFloor(actor, floorId);
     await this.assertSeatsOnFloor(floorId, data.seatIds);
     const { seatIds, ...changes } = data;
     try {
-      await this.prisma.seat.updateMany({ where: { id: { in: seatIds }, floorId }, data: changes });
+      await this.prisma.seat.updateMany({
+        where: { id: { in: seatIds }, floorId },
+        data: changes,
+      });
     } catch (error) {
-      rethrowUniqueViolation(error, 'That seat number is already used on this floor');
+      rethrowUniqueViolation(
+        error,
+        'That seat number is already used on this floor',
+      );
     }
     return this.load(floorId);
   }
 
-  async removeSeats(actor: AuthUser, floorId: string, seatIds: string[]): Promise<Floor> {
+  /** Bookings keep their seat for history (and fees), so seats with any booking stay. */
+  private async assertNoBookings(
+    where: Prisma.BookingWhereInput,
+    message: string,
+  ): Promise<void> {
+    if (await this.prisma.booking.count({ where, take: 1 }))
+      throw new ConflictException(message);
+  }
+
+  async removeSeats(
+    actor: AuthUser,
+    floorId: string,
+    seatIds: string[],
+  ): Promise<Floor> {
     await this.findFloor(actor, floorId);
     await this.assertSeatsOnFloor(floorId, seatIds);
-    await this.prisma.seat.deleteMany({ where: { id: { in: seatIds }, floorId } });
+    await this.assertNoBookings(
+      { seatId: { in: seatIds } },
+      'This seat has booking history, so it cannot be removed. Mark it under repair instead.',
+    );
+    await this.prisma.seat.deleteMany({
+      where: { id: { in: seatIds }, floorId },
+    });
     return this.load(floorId);
   }
 
   /** The floor, if it is in the caller's library and the caller may change its branch's layout. */
   private async findFloor(actor: AuthUser, floorId: string): Promise<FloorRow> {
-    const floor = await this.prisma.floor.findFirst({ where: { id: floorId, libraryId: actor.libraryId } });
+    const floor = await this.prisma.floor.findFirst({
+      where: { id: floorId, libraryId: actor.libraryId },
+    });
     if (!floor) throw new NotFoundException('Floor not found');
     await this.access.require(actor, floor.branchId, 'layout');
     return floor;
   }
 
-  private async assertSeatsOnFloor(floorId: string, seatIds: string[]): Promise<void> {
-    const found = await this.prisma.seat.count({ where: { id: { in: seatIds }, floorId } });
-    if (found !== seatIds.length) throw new NotFoundException('Some seats are not on this floor');
+  private async assertSeatsOnFloor(
+    floorId: string,
+    seatIds: string[],
+  ): Promise<void> {
+    const found = await this.prisma.seat.count({
+      where: { id: { in: seatIds }, floorId },
+    });
+    if (found !== seatIds.length)
+      throw new NotFoundException('Some seats are not on this floor');
   }
 
   private seatRow(
@@ -229,7 +321,10 @@ export class FloorsService {
   }
 
   private async load(floorId: string): Promise<Floor> {
-    const floor = await this.prisma.floor.findUniqueOrThrow({ where: { id: floorId }, include: SEATS_IN_ORDER });
+    const floor = await this.prisma.floor.findUniqueOrThrow({
+      where: { id: floorId },
+      include: SEATS_IN_ORDER,
+    });
     return toFloor(floor);
   }
 }
