@@ -27,6 +27,12 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
-In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
+In this project:
 
-When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
+- `src/main.ts` starts the app on `PORT` (4000 by default); `src/bootstrap.ts` holds the setup shared with tests (`/api` prefix, validation pipe, CORS).
+- `src/app.module.ts` imports the feature modules from `src/modules/<feature>/` (controller, service, module per feature).
+- `src/common/` holds shared decorators, guards and utils; `src/config/` validates env vars with Zod; `src/database/` holds `PrismaService`.
+- Request/response schemas and types live in `packages/shared` so the web app uses the same rules.
+- All tests live in the repo-root `tests/` folder, one folder per sprint (`tests/sprint-XX`): `*.unit.test.ts` and `*.e2e.test.ts` (needs the Docker database). Run `pnpm test` and `pnpm test:e2e` from the repo root.
+- Every route needs a signed-in user unless marked `@Public()`; restrict by role with `@Roles(...)`. Every query on tenant data must filter by the caller's `libraryId`.
+- Use only stable package versions and no deprecated APIs.

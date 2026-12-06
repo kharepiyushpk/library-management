@@ -1,7 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import type { Response } from 'express';
-import { HealthController } from './health.controller.js';
-import type { PrismaService } from '../prisma/prisma.service.js';
+import { HealthController } from '../../apps/api/src/modules/health/health.controller.js';
+import type { PrismaService } from '../../apps/api/src/database/prisma.service.js';
 
 function fakeResponse() {
   const status = vi.fn();

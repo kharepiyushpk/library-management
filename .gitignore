@@ -8,3 +8,6 @@ coverage
 .env.*
 !.env.example
 apps/api/src/generated
+
+# README is kept local only (project owner's choice)
+README.md

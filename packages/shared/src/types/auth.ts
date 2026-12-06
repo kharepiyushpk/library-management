@@ -1,0 +1,39 @@
+import type { Role } from '../constants/roles.js';
+
+export interface AuthUser {
+  id: string;
+  libraryId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: Role;
+}
+
+export interface LibrarySummary {
+  id: string;
+  name: string;
+  status: 'TRIAL' | 'ACTIVE' | 'SUSPENDED';
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  /** Seconds until the access token expires. */
+  expiresIn: number;
+  refreshToken: string;
+}
+
+export interface AuthResponse {
+  user: AuthUser;
+  library: LibrarySummary;
+  tokens: AuthTokens;
+}
+
+export interface MeResponse {
+  user: AuthUser;
+  library: LibrarySummary;
+}
+
+export interface StaffMember extends AuthUser {
+  isActive: boolean;
+  createdAt: string;
+}

@@ -10,7 +10,9 @@
     "typecheck": "turbo run typecheck",
     "format": "prettier --write .",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "test:e2e": "pnpm --filter @libms/tests test:e2e",
+    "db:migrate": "pnpm --filter @libms/api db:migrate"
   },
   "devDependencies": {
     "prettier": "^3.6.0",

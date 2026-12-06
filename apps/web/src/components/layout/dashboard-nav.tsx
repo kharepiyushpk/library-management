@@ -1,0 +1,23 @@
+import Link from 'next/link';
+
+const LINKS = [
+  { href: '/dashboard', label: 'Overview' },
+  { href: '/dashboard/staff', label: 'Staff' },
+  { href: '/dashboard/account', label: 'My account' },
+] as const;
+
+export function DashboardNav() {
+  return (
+    <nav className="flex gap-1 md:flex-col">
+      {LINKS.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="rounded-md px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-900"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

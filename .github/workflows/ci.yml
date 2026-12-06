@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
 jobs:
@@ -24,6 +24,8 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://libms:libms@localhost:5433/libms
+      # Test-only secret for CI; real deployments set their own.
+      JWT_SECRET: ci-only-test-secret-at-least-32-characters-long
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -36,5 +38,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      - run: pnpm --filter @libms/api test:e2e
+      - run: pnpm test:e2e
       - run: pnpm build
