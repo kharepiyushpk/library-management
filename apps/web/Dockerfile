@@ -14,6 +14,8 @@ RUN pnpm install --frozen-lockfile --filter "@libms/web..."
 # 2) Source and build (shared package first, then Next.js as a standalone server)
 COPY packages/shared packages/shared
 COPY apps/web apps/web
+# git does not keep empty folders, so public/ may be missing in a fresh checkout
+RUN mkdir -p apps/web/public
 ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter "@libms/web..." run build
 
