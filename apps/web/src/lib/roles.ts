@@ -1,0 +1,10 @@
+import type { Role } from '@libms/shared';
+
+export const ROLE_LABEL = { OWNER: 'Owner', MANAGER: 'Manager', STAFF: 'Staff', STUDENT: 'Student' } as const;
+
+/** Mirrors the API's roles matrix, to hide buttons the user could not use anyway. */
+export const can = {
+  manageBranches: (role: Role) => role === 'OWNER',
+  setPrices: (role: Role) => role === 'OWNER',
+  editLayout: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+};

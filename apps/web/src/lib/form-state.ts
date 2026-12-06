@@ -11,10 +11,11 @@ export interface FormState {
   values?: Record<string, string>;
 }
 
+/** The form's values by name; when a name repeats (hidden "false" + checkbox) the last value wins. */
 export function formValues(formData: FormData, omit: string[] = []): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
-    if (typeof value === 'string' && !omit.includes(key)) values[key] = value;
+    if (typeof value === 'string' && !omit.includes(key) && !key.startsWith('$')) values[key] = value;
   }
   return values;
 }

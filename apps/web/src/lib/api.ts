@@ -51,6 +51,11 @@ function errorMessage(data: unknown, status: number): string {
   return 'Something went wrong. Please try again.';
 }
 
+/** A message to show the user for an error from apiFetch. */
+export function apiErrorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
+}
+
 export async function getHealth(): Promise<HealthResponse | null> {
   try {
     return await apiFetch<HealthResponse>('/health');

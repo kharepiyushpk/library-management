@@ -12,8 +12,13 @@ export function toAuthUser(user: User): AuthUser {
   };
 }
 
-export function toStaffMember(user: User): StaffMember {
-  return { ...toAuthUser(user), isActive: user.isActive, createdAt: user.createdAt.toISOString() };
+export function toStaffMember(user: User & { branches: { branchId: string }[] }): StaffMember {
+  return {
+    ...toAuthUser(user),
+    isActive: user.isActive,
+    createdAt: user.createdAt.toISOString(),
+    branchIds: user.branches.map((link) => link.branchId),
+  };
 }
 
 export function toLibrarySummary(library: Library): LibrarySummary {

@@ -14,7 +14,8 @@ Multi-tenant software for self-study libraries (reading rooms): seats, shifts, s
 | 0 — Foundation | Monorepo, database, health check, CI | Done |
 | 1 — Auth and tenancy | Signup, login, tokens, staff logins, roles, tenant isolation | Done |
 | Deploy prep | Dockerfiles, Render Blueprint + Neon guide, per-user rate limit behind the web server | Done |
-| 2 — Library setup | Branches, floors, seats, shifts, plans | Next |
+| 2 — Library setup | Branches, floors with seat maps, shifts, plans, holidays, setup wizard, staff branches | Done |
+| 3 — Students and seat allotment | Admission, seat + shift booking with clash check | Next |
 
 ## Folder structure
 
@@ -27,22 +28,22 @@ apps/
       config/               env validation (Zod)
       database/             PrismaService
       common/               decorators, guards, utils shared by modules
-      modules/<feature>/    one folder per feature: auth, staff, health, ...
+      modules/<feature>/    one folder per feature: auth, staff, health, branches, floors, shifts, plans
       generated/            Prisma client (generated, not committed)
     Dockerfile              production image (runs migrations, then the API)
   web/                      Next.js 16 app (port 3000)
     Dockerfile              production image (Next.js standalone server)
     src/
-      app/                  routes: /, /login, /signup, /dashboard/...
+      app/                  routes: /, /login, /signup, /dashboard/... (branches, setup, staff)
       components/ui|layout  reusable UI pieces
       features/<feature>/   forms and server actions per feature
-      lib/                  API client, session cookies, helpers
+      lib/                  API client, session cookies, data loaders, role checks
       proxy.ts              redirects + silent token refresh
 packages/
-  shared/                   Zod schemas, types, constants used by api and web
+  shared/                   Zod schemas, types, constants, time/money/seat-grid helpers used by api and web
 tests/
   helpers/                  test app, fixtures, env loading
-  sprint-00/, sprint-01/    tests per sprint (*.unit.test.ts, *.e2e.test.ts)
+  sprint-00/ … sprint-02/   tests per sprint (*.unit.test.ts, *.e2e.test.ts)
 docs/deployment/            deployment guides (render.md, northflank.md)
 render.yaml                 Render Blueprint (web + api services)
 .github/workflows/ci.yml    CI on every push (checks + Docker image builds)
@@ -74,7 +75,7 @@ cd apps/api && PORT=4100 WEB_ORIGIN=http://localhost:3100 pnpm dev
 cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 ```
 
-## API (Sprint 1)
+## API (Sprints 1–2)
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
@@ -89,6 +90,24 @@ cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 | POST | /api/staff | owner, manager | add MANAGER (owner only) or STAFF login |
 | PATCH | /api/staff/:id | owner, manager | rename, change role, enable/disable |
 | POST | /api/staff/:id/reset-password | owner, manager | set a new password, signs them out |
+| PATCH | /api/staff/:id/branches | owner | set the branches a manager/staff works at |
+| GET | /api/branches | staff roles | branches you can see (owner: all; others: assigned) |
+| POST | /api/branches | owner | add a branch (the first one is given to existing staff) |
+| GET, PATCH | /api/branches/:id | view: assigned · edit: owner | details, timings, GSTIN, rules, archive |
+| GET, POST | /api/branches/:id/holidays | view: assigned · add: owner, manager | holiday calendar |
+| DELETE | /api/holidays/:id | owner, manager | remove a holiday |
+| GET, POST | /api/branches/:id/floors | view: assigned · add: owner, manager | floors with seats; POST fills the grid with numbered seats |
+| PATCH, DELETE | /api/floors/:id | owner, manager | rename / resize (not past seats) / delete |
+| POST | /api/floors/:id/fill | owner, manager | seat in every empty cell, numbered after the highest |
+| POST | /api/floors/:id/seats | owner, manager | add one seat at a cell |
+| PATCH | /api/floors/:id/seats | owner, manager | change many seats: AC, cabin, locker, under repair, number |
+| POST | /api/floors/:id/seats/remove | owner, manager | remove seats (aisles) |
+| GET, POST | /api/branches/:id/shifts (+ /bulk) | view: assigned · add: owner, manager | shifts as "HH:MM"; past midnight and 24 hours allowed |
+| PATCH, DELETE | /api/shifts/:id | owner, manager | edit, switch off; delete refused while plans use it |
+| GET, POST | /api/branches/:id/plans | view: assigned · add: owner | price, admission, deposit, locker fee (all in paise) |
+| PATCH, DELETE | /api/plans/:id | owner | reprice, switch off, delete |
+
+"Manager" above means a manager assigned to that branch. Money is stored in paise (₹1 = 100) as whole numbers.
 
 Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per user IP (default 10). Because the web server calls the API for every user, it sends the user's IP in `x-client-ip` with the shared `INTERNAL_API_KEY`; the API trusts that header only when the key matches.
 
@@ -98,6 +117,13 @@ Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per 
 - The web app keeps both tokens in httpOnly cookies. `src/proxy.ts` refreshes the access token when it expires; `lib/refresh-once.ts` makes parallel requests share one refresh so the API never sees a token twice.
 - Every API route needs a signed-in user unless marked `@Public()`. Every query filters by the user's `libraryId`, so libraries never see each other's data (covered by e2e tests).
 - OTP login is planned for Sprint 9.
+
+## Library setup (Sprint 2)
+
+- **Setup wizard** (`/dashboard/setup`): branch → floor with a seat grid (e.g. 5 rows × 10 = A1…A50) → common shifts in one click → plans. The URL keeps the step, so it can be left and resumed.
+- **Seat map** (`/dashboard/branches/:id/floors`): click seats to select, then mark AC / cabin / locker / under repair, renumber, or remove for aisles; click an empty cell to add a seat. Staff see it read-only.
+- **Shifts** show which other shifts they clash with (`shiftsOverlap` in `packages/shared`); Sprint 3 uses the same rule so a seat is never sold twice for overlapping times.
+- **Branch access**: owners reach every branch; managers and staff only the branches ticked for them on the Staff page. A library's first branch is given to existing staff automatically, and new logins get the only branch when there is just one.
 
 ## Deployment (Render + Neon)
 

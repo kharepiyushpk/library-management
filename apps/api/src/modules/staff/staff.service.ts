@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { AssignableStaffRole, AuthUser, StaffMember } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -12,6 +12,7 @@ export interface CreateStaffData {
   phone?: string;
   role: AssignableStaffRole;
   password: string;
+  branchIds?: string[];
 }
 
 export interface UpdateStaffData {
@@ -21,6 +22,7 @@ export interface UpdateStaffData {
 }
 
 const STAFF_ROLES = ['OWNER', 'MANAGER', 'STAFF'] as const;
+const WITH_BRANCHES = { branches: { select: { branchId: true } } } as const;
 
 /**
  * Staff logins of the caller's own library. Every query is scoped by the caller's libraryId,
@@ -38,12 +40,14 @@ export class StaffService {
     const users = await this.prisma.user.findMany({
       where: { libraryId: actor.libraryId, role: { in: [...STAFF_ROLES] } },
       orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
+      include: WITH_BRANCHES,
     });
     return users.map(toStaffMember);
   }
 
   async create(actor: AuthUser, data: CreateStaffData): Promise<StaffMember> {
     this.assertCanAssign(actor, data.role);
+    const branchIds = await this.branchesForNewLogin(actor, data.branchIds);
     try {
       const user = await this.prisma.user.create({
         data: {
@@ -53,7 +57,9 @@ export class StaffService {
           phone: data.phone ?? null,
           role: data.role,
           passwordHash: await this.passwords.hash(data.password),
+          branches: { create: branchIds.map((branchId) => ({ branchId, libraryId: actor.libraryId })) },
         },
+        include: WITH_BRANCHES,
       });
       return toStaffMember(user);
     } catch (error) {
@@ -64,7 +70,7 @@ export class StaffService {
   async update(actor: AuthUser, id: string, data: UpdateStaffData): Promise<StaffMember> {
     const target = await this.findManageable(actor, id);
     if (data.role) this.assertCanAssign(actor, data.role);
-    const user = await this.prisma.user.update({ where: { id: target.id }, data });
+    const user = await this.prisma.user.update({ where: { id: target.id }, data, include: WITH_BRANCHES });
     if (data.isActive === false) await this.tokens.revokeAll(target.id);
     return toStaffMember(user);
   }
@@ -76,6 +82,56 @@ export class StaffService {
       data: { passwordHash: await this.passwords.hash(newPassword) },
     });
     await this.tokens.revokeAll(target.id);
+  }
+
+  /** Owner only: replaces the branches a manager or staff member works at. */
+  async setBranches(actor: AuthUser, id: string, branchIds: string[]): Promise<StaffMember> {
+    const target = await this.findManageable(actor, id);
+    await this.assertBranchesOfLibrary(actor, branchIds);
+    const user = await this.prisma.$transaction(async (tx) => {
+      await tx.userBranch.deleteMany({ where: { userId: target.id } });
+      await tx.userBranch.createMany({
+        data: branchIds.map((branchId) => ({ userId: target.id, branchId, libraryId: actor.libraryId })),
+      });
+      return tx.user.findUniqueOrThrow({ where: { id: target.id }, include: WITH_BRANCHES });
+    });
+    return toStaffMember(user);
+  }
+
+  /**
+   * Branches for a new login. Given: they must be the library's, and a manager can only give their own.
+   * Left out: a manager's own branches, or the owner's only branch when the library has exactly one.
+   */
+  private async branchesForNewLogin(actor: AuthUser, requested?: string[]): Promise<string[]> {
+    const ownBranches =
+      actor.role === 'MANAGER'
+        ? (await this.prisma.userBranch.findMany({ where: { userId: actor.id }, select: { branchId: true } })).map(
+            (link) => link.branchId,
+          )
+        : null;
+
+    if (requested === undefined) {
+      if (ownBranches) return ownBranches;
+      const branches = await this.prisma.branch.findMany({
+        where: { libraryId: actor.libraryId },
+        select: { id: true },
+        take: 2,
+      });
+      return branches.length === 1 ? [branches[0]!.id] : [];
+    }
+
+    const ids = [...new Set(requested)];
+    await this.assertBranchesOfLibrary(actor, ids);
+    if (ownBranches && ids.some((id) => !ownBranches.includes(id))) {
+      throw new ForbiddenException('Managers can only add logins to their own branches');
+    }
+    return ids;
+  }
+
+  private async assertBranchesOfLibrary(actor: AuthUser, branchIds: string[]): Promise<void> {
+    if (branchIds.length === 0) return;
+    const found = await this.prisma.branch.count({ where: { id: { in: branchIds }, libraryId: actor.libraryId } });
+    if (found !== branchIds.length) throw new BadRequestException('Unknown branch');
   }
 
   /** A staff user of the actor's library that the actor is allowed to manage, or 404/403. */

@@ -35,4 +35,6 @@ In this project:
 - Request/response schemas and types live in `packages/shared` so the web app uses the same rules.
 - All tests live in the repo-root `tests/` folder, one folder per sprint (`tests/sprint-XX`): `*.unit.test.ts` and `*.e2e.test.ts` (needs the Docker database). Run `pnpm test` and `pnpm test:e2e` from the repo root.
 - Every route needs a signed-in user unless marked `@Public()`; restrict by role with `@Roles(...)`. Every query on tenant data must filter by the caller's `libraryId`.
+- Branch data (floors, seats, shifts, plans, holidays) goes through `BranchAccess.require(user, branchId, 'view' | 'layout' | 'owner')` from `modules/branches`: owners reach every branch, managers and staff only their assigned ones (`user_branches`).
+- Money is whole paise (`Int`); times of day are minutes from midnight in the database and "HH:MM" in the API.
 - Use only stable package versions and no deprecated APIs.

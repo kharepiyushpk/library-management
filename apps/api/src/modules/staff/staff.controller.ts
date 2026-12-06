@@ -3,15 +3,15 @@ import { CurrentUser } from '@nestjs/authentication';
 import {
   createStaffSchema,
   resetStaffPasswordSchema,
+  setStaffBranchesSchema,
   updateStaffSchema,
   type AuthUser,
   type StaffMember,
 } from '@libms/shared';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { idParam as idSchema } from '../../common/utils/ids.js';
 import { StaffService } from './staff.service.js';
-
-const idSchema = z.uuid();
 
 @Controller('staff')
 @Roles('OWNER', 'MANAGER')
@@ -48,5 +48,15 @@ export class StaffController {
     @Body({ schema: resetStaffPasswordSchema }) body: z.output<typeof resetStaffPasswordSchema>,
   ): Promise<void> {
     await this.staff.resetPassword(user, id, body.newPassword);
+  }
+
+  @Patch(':id/branches')
+  @Roles('OWNER')
+  setBranches(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idSchema }) id: string,
+    @Body({ schema: setStaffBranchesSchema }) body: z.output<typeof setStaffBranchesSchema>,
+  ): Promise<StaffMember> {
+    return this.staff.setBranches(user, id, body.branchIds);
   }
 }

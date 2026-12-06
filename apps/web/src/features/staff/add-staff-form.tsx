@@ -1,13 +1,13 @@
 'use client';
 
 import { useActionState } from 'react';
-import type { Role } from '@libms/shared';
+import type { BranchSummary, Role } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField, TextField } from '@/components/ui/field';
 import { createStaffAction } from './actions';
 
-export function AddStaffForm({ actorRole }: { actorRole: Role }) {
+export function AddStaffForm({ actorRole, branches }: { actorRole: Role; branches: BranchSummary[] }) {
   const [state, action, pending] = useActionState(createStaffAction, {});
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
@@ -33,6 +33,27 @@ export function AddStaffForm({ actorRole }: { actorRole: Role }) {
         hint="At least 8 characters. Share it with them; they can change it later."
         required
       />
+      {branches.length > 0 && (
+        <fieldset className="flex flex-col gap-2 sm:col-span-2">
+          <input type="hidden" name="$branches" value="1" />
+          <legend className="mb-1 text-sm font-medium">Works at</legend>
+          <div className="flex flex-wrap gap-4">
+            {branches.map((branch) => (
+              <label key={branch.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="branchIds"
+                  value={branch.id}
+                  defaultChecked={branches.length === 1}
+                  className="size-4 accent-zinc-900"
+                />
+                {branch.name}
+              </label>
+            ))}
+          </div>
+          {e.branchIds && <p className="text-xs text-red-600">{e.branchIds[0]}</p>}
+        </fieldset>
+      )}
       <div className="flex items-end">
         <Button type="submit" disabled={pending} className="w-full">
           {pending ? 'Adding…' : 'Add login'}

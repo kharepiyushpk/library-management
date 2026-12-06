@@ -1,9 +1,10 @@
-import type { AuthUser, StaffMember } from '@libms/shared';
+import type { AuthUser, BranchSummary, StaffMember } from '@libms/shared';
 import { Button } from '@/components/ui/button';
+import { ROLE_LABEL } from '@/lib/roles';
 import { setStaffActiveAction } from './actions';
+import { BranchAssignForm } from './branch-assign-form';
 import { ResetPasswordForm } from './reset-password-form';
 
-const ROLE_LABEL = { OWNER: 'Owner', MANAGER: 'Manager', STAFF: 'Staff', STUDENT: 'Student' } as const;
 
 /** Whether `actor` may change `member` (mirrors the API's rules). */
 function canManage(actor: AuthUser, member: StaffMember) {
@@ -11,7 +12,16 @@ function canManage(actor: AuthUser, member: StaffMember) {
   return actor.role === 'OWNER' || (actor.role === 'MANAGER' && member.role === 'STAFF');
 }
 
-export function StaffTable({ actor, staff }: { actor: AuthUser; staff: StaffMember[] }) {
+export function StaffTable({
+  actor,
+  staff,
+  branches,
+}: {
+  actor: AuthUser;
+  staff: StaffMember[];
+  branches: BranchSummary[];
+}) {
+  const branchName = new Map(branches.map((branch) => [branch.id, branch.name]));
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -20,6 +30,7 @@ export function StaffTable({ actor, staff }: { actor: AuthUser; staff: StaffMemb
             <th className="py-2 pr-4 font-medium">Name</th>
             <th className="py-2 pr-4 font-medium">Role</th>
             <th className="py-2 pr-4 font-medium">Login</th>
+            <th className="py-2 pr-4 font-medium">Branches</th>
             <th className="py-2 pr-4 font-medium">Status</th>
             <th className="py-2 font-medium">Actions</th>
           </tr>
@@ -34,6 +45,17 @@ export function StaffTable({ actor, staff }: { actor: AuthUser; staff: StaffMemb
               <td className="py-3 pr-4">{ROLE_LABEL[member.role]}</td>
               <td className="py-3 pr-4 text-zinc-600 dark:text-zinc-400">
                 {[member.email, member.phone].filter(Boolean).join(' · ')}
+              </td>
+              <td className="py-3 pr-4">
+                {member.role === 'OWNER' ? (
+                  <span className="text-zinc-500">All</span>
+                ) : actor.role === 'OWNER' && branches.length > 0 ? (
+                  <BranchAssignForm member={member} branches={branches} />
+                ) : (
+                  member.branchIds.map((id) => branchName.get(id) ?? 'Other branch').join(', ') || (
+                    <span className="text-amber-700">None</span>
+                  )
+                )}
               </td>
               <td className="py-3 pr-4">
                 <span className={member.isActive ? 'text-green-700' : 'text-zinc-500'}>

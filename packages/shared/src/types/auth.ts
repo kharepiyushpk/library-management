@@ -36,4 +36,6 @@ export interface MeResponse {
 export interface StaffMember extends AuthUser {
   isActive: boolean;
   createdAt: string;
+  /** Branches they work at. Owners reach every branch, so theirs is empty. */
+  branchIds: string[];
 }

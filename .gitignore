@@ -11,3 +11,6 @@ apps/api/src/generated
 
 # README is kept local only (project owner's choice)
 README.md
+
+# TypeScript incremental build cache
+*.tsbuildinfo
