@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: libms-postgres
+    environment:
+      POSTGRES_USER: libms
+      POSTGRES_PASSWORD: libms
+      POSTGRES_DB: libms
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7
+    container_name: libms-redis
+    ports:
+      - "6381:6379"
+volumes:
+  pgdata:

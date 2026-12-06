@@ -1,0 +1,53 @@
+// Sprint 0: tenant (library) and users. Later sprints add branches, seats, bookings, fees.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  STAFF
+  STUDENT
+}
+
+enum LibraryStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+}
+
+model Library {
+  id        String        @id @default(uuid()) @db.Uuid
+  name      String
+  status    LibraryStatus @default(TRIAL)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  users     User[]
+
+  @@map("libraries")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  libraryId    String   @map("library_id") @db.Uuid
+  library      Library  @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  name         String
+  email        String?
+  phone        String?
+  passwordHash String   @map("password_hash")
+  role         Role
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([email])
+  @@unique([phone])
+  @@index([libraryId])
+  @@map("users")
+}
