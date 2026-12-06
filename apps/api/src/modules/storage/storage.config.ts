@@ -4,6 +4,7 @@ import {
   S3Disk,
   type StorageModuleOptions,
 } from '@nestjs/storage';
+import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { mkdirSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -45,6 +46,15 @@ export function createStorageOptions(
  */
 function localRoot(root: string): string {
   const absolute = resolve(root);
-  mkdirSync(absolute, { recursive: true });
-  return realpathSync.native(absolute);
+  try {
+    mkdirSync(absolute, { recursive: true });
+    return realpathSync.native(absolute);
+  } catch (error) {
+    // A folder the app cannot create must not stop the API: only uploads fail until it is fixed.
+    new Logger('Storage').warn(
+      `STORAGE_LOCAL_ROOT ${absolute} is not usable (${(error as Error).message}); uploads will fail. ` +
+        'In production set STORAGE_DRIVER=s3.',
+    );
+    return absolute;
+  }
 }

@@ -23,6 +23,9 @@ FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app /app
+# STORAGE_DRIVER=local writes here; the app runs as "node", which cannot create folders under /app.
+# (On Render use STORAGE_DRIVER=s3: this folder is wiped on every deploy.)
+RUN mkdir -p /app/apps/api/uploads && chown node:node /app/apps/api/uploads
 USER node
 WORKDIR /app/apps/api
 EXPOSE 4000
