@@ -13,8 +13,10 @@ creates them together. The web server calls the API over its public HTTPS URL.
 
 - A free Render service sleeps after 15 minutes without requests; the next request waits about a
   minute while it starts. The first login of the morning will be slow.
-- Free services cannot run background jobs; Sprint 5's automatic reminders will need a paid plan
-  or another scheduler.
+- Reminders run inside the API on an hourly schedule (queue tables in the same database, no Redis).
+  While the free service sleeps nothing runs; the first tick after it wakes (before 9 pm) sends the
+  day's reminders it missed. For reminders at the set hour, keep it awake with a free uptime check
+  on `/api/health` every 10 minutes (UptimeRobot, cron-job.org), or use a paid plan.
 - Neon free: 1 GB storage per project; the database sleeps after 5 minutes idle and wakes on the next query.
 - Fine for demos and a pilot; move to paid plans before paying libraries depend on it.
 
@@ -66,12 +68,39 @@ tier (10 GB) is enough for a pilot.
    `S3_REGION` stays `auto`. With `STORAGE_DRIVER` empty the API still starts, but files are stored on
    the service's own disk and disappear on the next deploy.
 
+## 2c. WhatsApp messages (Meta WhatsApp Cloud API)
+
+Without this the API runs with `MESSAGING_DRIVER` empty (= `log`): every reminder, receipt and notice
+is recorded on the **Messages** page but nothing is delivered.
+
+1. In Meta Business Suite, set up a WhatsApp Business account and add the library's phone number
+   (developers.facebook.com → your app → WhatsApp → API Setup). Copy the **Phone number ID**.
+2. Create a permanent token: Business settings → System users → add one with the WhatsApp app
+   assigned → Generate token with `whatsapp_business_messaging`.
+3. In WhatsApp Manager → Message templates, create the templates listed on the app's
+   **Messages → Reminder settings** page, with the same names, category *Utility*, in English (`en`)
+   and Hindi (`hi`). Each `{{1}}`, `{{2}}`… is filled in the order shown there. Wait for approval.
+4. In `libms-api` → **Environment**, set:
+
+| Variable | Value |
+| --- | --- |
+| `MESSAGING_DRIVER` | `live` |
+| `WHATSAPP_TOKEN` | the token from step 2 |
+| `WHATSAPP_PHONE_NUMBER_ID` | the ID from step 1 |
+
+   The API refuses to start with `live` and either value missing. Messages Meta rejects (template
+   not approved, number not on WhatsApp) show as **Failed** with Meta's reason on the Messages page.
+
+SMS is not connected yet: Indian SMS needs DLT registration of the sender and every template first.
+
 ## 3. Check the deployment
 
 1. Open `https://libms-api.onrender.com/api/health` → `{"status":"ok","database":"up",...}`.
 2. Open the web URL → System status shows **API: Running** and **Database: Running**.
 3. Create an account → dashboard. Staff → add a login → log out → log in as staff.
 4. My account → change password.
+5. Messages → Reminder settings → **Send today's reminders now**; the log fills in (Sent with
+   WhatsApp connected, otherwise recorded only).
 
 ## Updating
 
@@ -87,6 +116,8 @@ automatically when the API starts.
 | API logs `Can't reach database server` | Wrong Neon string, pooled string used, or Neon project deleted/suspended. |
 | Web shows **API: Not reachable** | `API_URL` wrong (must be the API's `https://…onrender.com`, no `/api`), or the API is still starting. |
 | Every login says "Too many attempts" | The two services do not share `INTERNAL_API_KEY` (both must use the `libms-shared` group). |
+| API logs `Invalid environment variables` about WhatsApp | `MESSAGING_DRIVER=live` without `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`. |
+| Messages stay **Waiting** | The queue could not listen on the database: `DATABASE_URL` is Neon's pooled URL. Set `QUEUE_DATABASE_URL` to the direct one. |
 | Login succeeds but you land back on the login page | Use the `https://` URL: login cookies are `Secure` in production. |
 
 ## To check after the first deploy

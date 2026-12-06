@@ -43,6 +43,18 @@ services:
         sync: false
       - key: S3_SECRET_ACCESS_KEY
         sync: false
+      # WhatsApp reminders, receipts and notices (Meta's WhatsApp Cloud API). Until these are set
+      # the driver stays "log": messages are recorded on the Messages page but not delivered.
+      - key: MESSAGING_DRIVER
+        sync: false # live once the two values below are set
+      - key: WHATSAPP_TOKEN
+        sync: false # a permanent System User token from Meta Business settings
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      # The reminder queue keeps a listening database connection. DATABASE_URL above is already
+      # Neon's direct URL; set this only if DATABASE_URL is ever switched to the pooled one.
+      - key: QUEUE_DATABASE_URL
+        sync: false
 
   - type: web
     name: libms-web

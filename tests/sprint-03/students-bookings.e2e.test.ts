@@ -184,7 +184,7 @@ describe('Sprint 3 · students, admission and seat booking (e2e)', () => {
 
   it('the database stops two bookings of one seat made at the same moment', async () => {
     const students = await Promise.all(
-      ['Race 1', 'Race 2', 'Race 3'].map(
+      ['Race One', 'Race Two', 'Race Three'].map(
         async (name) => (await admit({ name }).expect(201)).body as Student,
       ),
     );

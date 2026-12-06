@@ -7,7 +7,10 @@ import {
   shiftsOverlap,
 } from '@libms/shared';
 
-const shift = (start: string, end: string) => ({ startMinute: parseTime(start)!, endMinute: parseTime(end)! });
+const shift = (start: string, end: string) => ({
+  startMinute: parseTime(start)!,
+  endMinute: parseTime(end)!,
+});
 
 describe('Sprint 2 · shift times', () => {
   it('parses and formats HH:MM', () => {

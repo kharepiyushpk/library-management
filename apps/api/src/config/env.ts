@@ -50,6 +50,26 @@ const envSchema = z
     S3_ENDPOINT: z.preprocess(blankToUndefined, z.url().optional()),
     S3_ACCESS_KEY_ID: optionalString,
     S3_SECRET_ACCESS_KEY: optionalString,
+    /**
+     * The job queue (BullMQ) keeps its tables in the "bullmq" schema of this database. It holds a
+     * LISTEN connection, so on Neon use the direct URL, not the "-pooler" one. Default: DATABASE_URL.
+     */
+    QUEUE_DATABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+    /** live: WhatsApp Cloud API. log: write messages to the log only (development). memory: tests. */
+    MESSAGING_DRIVER: z.preprocess(
+      blankToUndefined,
+      z.enum(['live', 'log', 'memory']).default('log'),
+    ),
+    /** WhatsApp Cloud API (Meta): a permanent system-user token and the sender's phone number id. */
+    WHATSAPP_TOKEN: optionalString,
+    WHATSAPP_PHONE_NUMBER_ID: optionalString,
+    WHATSAPP_API_VERSION: z.preprocess(
+      blankToUndefined,
+      z
+        .string()
+        .regex(/^v\d+\.\d+$/, 'Use a Graph API version like v27.0')
+        .default('v27.0'),
+    ),
   })
   .refine(
     (env) =>
@@ -61,6 +81,16 @@ const envSchema = z
       message:
         'STORAGE_DRIVER=s3 needs S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY',
       path: ['STORAGE_DRIVER'],
+    },
+  )
+  .refine(
+    (env) =>
+      env.MESSAGING_DRIVER !== 'live' ||
+      Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID),
+    {
+      message:
+        'MESSAGING_DRIVER=live needs WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID',
+      path: ['MESSAGING_DRIVER'],
     },
   );
 

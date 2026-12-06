@@ -1,11 +1,12 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import type { Branch } from '@libms/shared';
+import { createBranchSchema, updateBranchSchema, type Branch } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TextAreaField, TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { createBranchAction, updateBranchAction } from './actions';
 
 /** Creates a branch (no `branch`) or edits one. `next="setup"` continues into the setup wizard. */
@@ -15,13 +16,21 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
     {},
   );
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(
+    branch ? updateBranchSchema : createBranchSchema,
+  );
+  const e = errorsFor(state.fieldErrors);
   const value = (name: keyof Branch) =>
     v[name] ?? (branch?.[name] as string | null | undefined) ?? '';
   const [open24Hours, setOpen24Hours] = useState(branch?.open24Hours ?? false);
 
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-2">
+    <form
+      action={action}
+      {...formProps}
+      onSubmit={validateSubmit}
+      className="grid gap-4 sm:grid-cols-2"
+    >
       {next && <input type="hidden" name="$next" value={next} />}
       <div className="sm:col-span-2">
         {state.error && <Alert kind="error">{state.error}</Alert>}

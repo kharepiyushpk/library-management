@@ -30,10 +30,12 @@ import { fromDbDate, toDbDate } from '../../common/utils/dates.js';
 import {
   isExclusionViolation,
   isUniqueViolation,
+  retryOnWriteConflict,
 } from '../../common/utils/prisma-errors.js';
 import type { Prisma, Student } from '../../generated/prisma/client.js';
 import { BranchAccess } from '../branches/branch-access.service.js';
 import { FeesService } from '../fees/fees.service.js';
+import { MessagingService } from '../messaging/messaging.service.js';
 import {
   BOOKING_INCLUDE,
   COUNTED,
@@ -70,7 +72,7 @@ export type UpdateStudentData = {
       'branchId' | 'name' | 'phone' | 'joinedOn' | 'booking'
     >
   ]?: CreateStudentData[K] | null;
-} & { name?: string; phone?: string };
+} & { name?: string; phone?: string; messagesOff?: boolean };
 
 export interface ListStudentsQuery {
   branchId?: string;
@@ -156,6 +158,7 @@ export class StudentsService {
     private readonly access: BranchAccess,
     private readonly bookings: BookingsService,
     private readonly fees: FeesService,
+    private readonly messaging: MessagingService,
     @InjectDisk('private') private readonly disk: StorageDisk,
   ) {}
 
@@ -165,26 +168,29 @@ export class StudentsService {
     const { booking, joinedOn, dateOfBirth, ...fields } = data;
     for (let attempt = 0; ; attempt++) {
       try {
-        const id = await this.prisma.$transaction(async (tx) => {
-          const last = await tx.student.aggregate({
-            where: { libraryId: actor.libraryId },
-            _max: { admissionNo: true },
-          });
-          const student = await tx.student.create({
-            data: {
-              ...fields,
-              libraryId: actor.libraryId,
-              admissionNo: (last._max.admissionNo ?? 0) + 1,
-              joinedOn: toDbDate(
-                joinedOn ?? booking?.startDate ?? todayInIndia(),
-              ),
-              dateOfBirth: dateOfBirth ? toDbDate(dateOfBirth) : null,
-              createdById: actor.id,
-            },
-          });
-          if (booking) await this.bookings.book(tx, actor, student, booking);
-          return student.id;
-        });
+        const id = await retryOnWriteConflict(() =>
+          this.prisma.$transaction(async (tx) => {
+            const last = await tx.student.aggregate({
+              where: { libraryId: actor.libraryId },
+              _max: { admissionNo: true },
+            });
+            const student = await tx.student.create({
+              data: {
+                ...fields,
+                libraryId: actor.libraryId,
+                admissionNo: (last._max.admissionNo ?? 0) + 1,
+                joinedOn: toDbDate(
+                  joinedOn ?? booking?.startDate ?? todayInIndia(),
+                ),
+                dateOfBirth: dateOfBirth ? toDbDate(dateOfBirth) : null,
+                createdById: actor.id,
+              },
+            });
+            if (booking) await this.bookings.book(tx, actor, student, booking);
+            return student.id;
+          }),
+        );
+        await this.messaging.welcome(actor, id);
         return this.get(actor, id);
       } catch (error) {
         if (isExclusionViolation(error)) {
@@ -275,6 +281,7 @@ export class StudentsService {
       idProofLast4: student.idProofLast4,
       hasIdProof: student.idProofKey !== null,
       notes: student.notes,
+      messagesOff: student.messagesOff,
       createdAt: student.createdAt.toISOString(),
       bookings: bookings.map(toBooking),
     };

@@ -1,7 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ID_PROOF_LABEL, formatDate, todayInIndia } from '@libms/shared';
+import {
+  ID_PROOF_LABEL,
+  formatDate,
+  formatMinutes,
+  todayInIndia,
+  type StudentAttendance,
+} from '@libms/shared';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { CheckButton } from '@/features/attendance/check-button';
 import { FeesPanel } from '@/features/fees/fees-panel';
 import { BookingsPanel } from '@/features/students/bookings-panel';
 import { StudentBadge } from '@/features/students/student-badges';
@@ -10,6 +18,7 @@ import { StudentFiles } from '@/features/students/student-files';
 import { StudentStatusActions } from '@/features/students/student-status';
 import { can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
+import { getStudentAttendance } from '@/lib/daily-data';
 import { getPlans } from '@/lib/setup-data';
 import { getStudentFees } from '@/lib/fee-data';
 import { getStudent } from '@/lib/student-data';
@@ -22,8 +31,12 @@ export default async function StudentPage({
   const { studentId } = await params;
   const { user } = await requireSession();
   const student = await getStudent(studentId);
-  const [plans, fees] = await Promise.all([getPlans(student.branchId), getStudentFees(studentId)]);
   const today = todayInIndia();
+  const [plans, fees, attendance] = await Promise.all([
+    getPlans(student.branchId),
+    getStudentFees(studentId),
+    getStudentAttendance(studentId, today.slice(0, 7)),
+  ]);
   const booking = student.currentBooking;
 
   const facts: [string, string | null][] = [
@@ -53,6 +66,7 @@ export default async function StudentPage({
             {student.name}
             <span className="text-sm font-normal text-zinc-500">#{student.admissionNo}</span>
             <StudentBadge status={student.status} membership={student.membership} />
+            {student.messagesOff && <Badge>WhatsApp off</Badge>}
           </h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             {student.branchName}
@@ -87,6 +101,23 @@ export default async function StudentPage({
         />
       </Card>
 
+      <Card title="Attendance this month">
+        <AttendanceSummary
+          attendance={attendance}
+          studentId={student.id}
+          name={student.name}
+          canCheck={student.status === 'ACTIVE'}
+        />
+        {can.viewMessages(user.role) && (
+          <Link
+            href={`/dashboard/messages?student=${student.id}`}
+            className="mt-4 inline-block text-sm underline"
+          >
+            WhatsApp messages sent to {student.name.split(' ')[0]}
+          </Link>
+        )}
+      </Card>
+
       <Card title="Photo and ID proof">
         <StudentFiles
           studentId={student.id}
@@ -115,6 +146,72 @@ export default async function StudentPage({
           </div>
         </details>
       </Card>
+    </div>
+  );
+}
+
+const time = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+
+function AttendanceSummary({
+  attendance,
+  studentId,
+  name,
+  canCheck,
+}: {
+  attendance: StudentAttendance;
+  studentId: string;
+  name: string;
+  canCheck: boolean;
+}) {
+  const recent = attendance.visits.slice(0, 8);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex gap-8 text-sm">
+          <div>
+            <p className="text-xs text-zinc-500">Days present</p>
+            <p className="text-xl font-semibold tabular-nums">{attendance.daysPresent}</p>
+          </div>
+          <div>
+            <p className="text-xs text-zinc-500">Right now</p>
+            <p className="text-xl font-semibold">
+              {attendance.inside
+                ? `Inside since ${time.format(new Date(attendance.inside.checkInAt))}`
+                : 'Not inside'}
+            </p>
+          </div>
+        </div>
+        {canCheck && (
+          <CheckButton
+            studentId={studentId}
+            name={name}
+            inside={Boolean(attendance.inside)}
+            size="md"
+          />
+        )}
+      </div>
+      {recent.length === 0 ? (
+        <p className="text-sm text-zinc-500">No visits this month yet.</p>
+      ) : (
+        <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-900">
+          {recent.map((v) => (
+            <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+              <span>{formatDate(v.date)}</span>
+              <span className="text-zinc-600 tabular-nums dark:text-zinc-400">
+                {time.format(new Date(v.checkInAt))} –{' '}
+                {v.checkOutAt ? time.format(new Date(v.checkOutAt)) : 'inside'}
+                {v.autoClosed && ' (auto)'}
+                {v.lateByMinutes > 0 && (
+                  <>
+                    {' '}
+                    <Badge tone="amber">{formatMinutes(v.lateByMinutes)} late</Badge>
+                  </>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

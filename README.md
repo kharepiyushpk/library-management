@@ -17,7 +17,8 @@ Multi-tenant software for self-study libraries (reading rooms): seats, shifts, s
 | 2 — Library setup | Branches, floors with seat maps, shifts, plans, holidays, setup wizard, staff branches | Done |
 | 3 — Students and seat allotment | Admission with photo/ID, student list, live seat map, booking with database clash check, seat change/swap, expiry | Done |
 | 4 — Fees and payments | Invoices from plans, part payments (cash/UPI/card/bank), discounts with a manager limit, late fee, printable receipt, dues lists, activity log | Done |
-| 5 — Reminders, attendance, dashboard | Scheduler and queue, WhatsApp/SMS fee and expiry reminders, manual check-in/out, owner dashboard | Next |
+| 5 — Reminders, attendance, dashboard | Queue + scheduler on PostgreSQL, WhatsApp fee/expiry reminders, receipts, welcome, notices, manual check-in/out, owner dashboard, browser form checks | Done |
+| 6 — Reports and pilot | Reports, exports, pilot with a real library | Next |
 
 ## Folder structure
 
@@ -31,23 +32,25 @@ apps/
       database/             PrismaService
       common/               decorators, guards, utils shared by modules
       modules/<feature>/    one folder per feature: auth, staff, health, branches, floors, shifts, plans,
-                            students, bookings, storage (file disk config)
+                            students, bookings, storage (file disk config), fees, activity, queue (BullMQ on
+                            PostgreSQL), messaging (WhatsApp outbox), attendance, dashboard, jobs (schedules)
       generated/            Prisma client (generated, not committed)
     Dockerfile              production image (runs migrations, then the API)
   web/                      Next.js 16 app (port 3000)
     Dockerfile              production image (Next.js standalone server)
     src/
-      app/                  routes: /, /login, /signup, /dashboard/... (students, seat-map, fees, activity, branches, setup, staff),
+      app/                  routes: /, /login, /signup, /dashboard/... (overview, attendance, students, seat-map, fees, messages,
+                            activity, branches, setup, staff),
                             /receipts/:paymentId (printable receipt), /files/students/:id/:kind (private photo / ID proof proxy)
       components/ui|layout  reusable UI pieces
       features/<feature>/   forms and server actions per feature
-      lib/                  API client, session cookies, data loaders, role checks
+      lib/                  API client, session cookies, data loaders, role checks, use-form-validation (browser checks)
       proxy.ts              redirects + silent token refresh
 packages/
   shared/                   Zod schemas, types, constants, time/money/date/seat-grid helpers used by api and web
 tests/
   helpers/                  test app, fixtures, env loading
-  sprint-00/ … sprint-03/   tests per sprint (*.unit.test.ts, *.e2e.test.ts)
+  sprint-00/ … sprint-05/   tests per sprint (*.unit.test.ts, *.e2e.test.ts)
 docs/deployment/            deployment guides (render.md, northflank.md)
 render.yaml                 Render Blueprint (web + api services)
 .github/workflows/ci.yml    CI on every push (checks + Docker image builds)
@@ -79,7 +82,7 @@ cd apps/api && PORT=4100 WEB_ORIGIN=http://localhost:3100 pnpm dev
 cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 ```
 
-## API (Sprints 1–4)
+## API (Sprints 1–5)
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
@@ -128,6 +131,15 @@ cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 | GET | /api/payments, /api/dues | staff roles | collection with totals by mode (staff: today only) · dues by bucket (overdue, today, 7 days, all) |
 | GET, PATCH | /api/fees/settings | owner, manager · owner | manager discount limit |
 | GET | /api/activity | owner, manager | money activity log (managers: their branches) |
+| POST | /api/attendance/check-in, /check-out | staff roles | body `{studentId}`; check-in needs a seat today and returns the fee due |
+| GET | /api/attendance?branchId&date | staff roles | the day's visits (late minutes), absent students, inside and booked counts |
+| GET | /api/students/:id/attendance?month=YYYY-MM | staff roles | visits of a month, days present, open visit |
+| GET | /api/dashboard?branchId | staff roles | collection (staff: today only), dues, occupancy per shift, plans ending in 7 days, inside now, admissions |
+| GET | /api/messages | owner, manager | message log (filters: status, kind, studentId, branchId) with today's counts |
+| GET, PATCH | /api/messages/settings | owner, manager · owner | reminders on/off, language, send hour, days before/after due, expiry days, welcome/receipt on |
+| POST | /api/messages/notice | owner, manager | WhatsApp notice to active students, students with dues, or one shift |
+| POST | /api/messages/reminders/run | owner | run today's reminders now (same rules and dedupe as the schedule) |
+| POST | /api/invoices/:id/remind | staff roles | one fee reminder by hand, at most once a day per invoice |
 
 "Manager" above means a manager assigned to that branch. Money is stored in paise (₹1 = 100) as whole numbers.
 
@@ -165,6 +177,16 @@ Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per 
 - **Pages**: Fees card on the student profile; `/dashboard/fees` (dues tabs: overdue, today, next 7 days, all; collection with totals by mode — staff see today only); `/receipts/:id` (print / save as PDF from the browser, send on WhatsApp); `/dashboard/activity` (who did which money action). The student list has a "Fees due" column and filter.
 - Not yet: GST split on receipts, refunds of a security deposit (void the payment for now), online payment links.
 
+## Reminders, attendance and dashboard (Sprint 5)
+
+- **Queue without Redis**: BullMQ 6 with its PostgreSQL backend (tables in schema `bullmq`, created on start). It holds a LISTEN connection, so it needs Neon's direct URL (`QUEUE_DATABASE_URL`, defaults to `DATABASE_URL`). `jobs/daily.processor.ts` registers two schedules (India time): reminders every hour, closing open visits at 00:15.
+- **Messages are an outbox**: each message is a `messages` row first (QUEUED → SENT / FAILED / SKIPPED), then a queue job with the row id; 3 tries with backoff; a stale QUEUED row is re-queued by the hourly run. A `dedupeKey` unique per library (`fee:<invoice>:<due>:<offset>`, `expiry:<booking>:<end>:<days>`, `welcome:<student>`, `manual:<invoice>:<day>`) means a reminder never goes twice, so the hourly run may repeat: from the library's send hour until 9 pm it catches up a run missed while the server slept.
+- **Kinds**: fee due soon / today / overdue, plan ending (skipped when renewed), welcome on admission, receipt after a payment, notices. Students with "Don't send WhatsApp messages" are skipped. Texts are in English and Hindi (`MESSAGE_TEMPLATES` in `packages/shared`).
+- **Drivers** (`MESSAGING_DRIVER`): `log` (default: recorded, not delivered), `memory` (tests), `live` (WhatsApp Cloud API, `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`; templates must be approved in WhatsApp Manager with the names on Messages → Reminder settings). SMS is not built: Indian SMS needs DLT registration first.
+- **Attendance** (`/dashboard/attendance`): search a student, check in / out; one open visit per student (exclusion constraint); late = more than 15 minutes after the shift start; absent = has a seat today, no visit. Visits left open are closed at 23:59 of their day ("auto").
+- **Overview** (`/dashboard`): collected today and this month by mode (staff: today only), fees pending and overdue, inside now, seats taken per shift, plans ending in 7 days without a renewal.
+- **Browser form checks**: `lib/use-form-validation.ts` runs the same shared Zod schema as the server action — a field is checked when left, every field on submit (the first wrong one gets the focus, nothing is sent). Rupee inputs go through `lib/money-input.ts`. Names allow letters of any script; passwords need a letter and a number; date of birth 5–100 years ago; a guardian's mobile can't be the student's.
+
 ## Deployment (Render + Neon)
 
 Step-by-step guide: [docs/deployment/render.md](docs/deployment/render.md). In short:
@@ -173,7 +195,8 @@ Step-by-step guide: [docs/deployment/render.md](docs/deployment/render.md). In s
 - Database: Neon free PostgreSQL; its direct (not pooled) connection string goes in `DATABASE_URL`.
 - Render generates `JWT_SECRET` and the shared `INTERNAL_API_KEY`; you enter `DATABASE_URL`, `WEB_ORIGIN` and `API_URL`.
 - Student photos/ID proofs need a bucket (Render's disk is wiped on deploy): set `STORAGE_DRIVER=s3` and the R2 variables (guide section 2b).
-- Free services sleep after 15 minutes idle (first request then takes about a minute).
+- Free services sleep after 15 minutes idle (first request then takes about a minute). Reminders catch up when it wakes; an uptime check on `/api/health` keeps them on time (guide section 1 notes).
+- WhatsApp: `MESSAGING_DRIVER=live`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` (guide section 2c).
 
 Northflank was tried first but its signup was refused; its guide stays in [docs/deployment/northflank.md](docs/deployment/northflank.md).
 

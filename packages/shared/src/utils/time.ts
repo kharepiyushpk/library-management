@@ -63,3 +63,11 @@ export function formatShiftRange(range: TimeRange): string {
   if (shiftDurationMinutes(range) === MINUTES_PER_DAY) return '24 hours';
   return `${formatTime12h(range.startMinute)} – ${formatTime12h(range.endMinute)}`;
 }
+
+/** 25 → "25 min", 90 → "1 hr 30 min", 120 → "2 hr". */
+export function formatMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
+}

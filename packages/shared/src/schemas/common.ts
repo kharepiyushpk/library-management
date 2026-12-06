@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizeIndianPhone } from '../utils/phone.js';
+import { todayInIndia } from '../utils/dates.js';
 import { parseTime } from '../utils/time.js';
 
 /** Empty form fields arrive as "" — treat them as not given. */
@@ -32,12 +33,38 @@ export const requiredPhoneField = z.preprocess(
   phoneValue('Enter the mobile number'),
 );
 
+/** A new password: 8+ characters with at least one letter and one number. */
 export const passwordField = z
-  .string()
+  .string('Enter a password')
   .min(8, 'Password must be at least 8 characters')
-  .max(128, 'Password must be at most 128 characters');
+  .max(128, 'Password must be at most 128 characters')
+  .regex(/\p{L}/u, 'Password needs at least one letter')
+  .regex(/\d/, 'Password needs at least one number');
 
-export const nameField = z.string().trim().min(2, 'Too short').max(100, 'Too long');
+/** A name of a place or thing (library, branch). */
+export const nameField = z
+  .string('Enter a name')
+  .trim()
+  .min(2, 'Too short: at least 2 characters')
+  .max(100, 'Too long: at most 100 characters');
+
+/** A person's name: letters (any script, e.g. Hindi), spaces, dots, apostrophes and hyphens. */
+export const personNameField = nameField
+  .regex(/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u, 'Use letters only (no numbers or symbols)')
+  .transform((name) => name.replace(/\s+/g, ' '));
+
+/** A date of birth: in the past, for an age between 5 and 100. */
+export const birthDateField = z.iso
+  .date('Enter a valid date')
+  .refine((date) => date <= addYears(todayInIndia(), -5), 'Must be at least 5 years ago')
+  .refine(
+    (date) => date >= addYears(todayInIndia(), -100),
+    'Check the year: more than 100 years ago',
+  );
+
+function addYears(date: string, years: number): string {
+  return `${Number(date.slice(0, 4)) + years}${date.slice(4)}`;
+}
 
 /** Optional text: "" or spaces become undefined (not given). */
 export const optionalText = (max: number) =>

@@ -14,6 +14,7 @@ import {
 } from '@libms/shared';
 import { Card } from '@/components/ui/card';
 import { DiscountLimitForm } from '@/features/fees/discount-limit-form';
+import { RemindButton } from '@/features/messages/remind-button';
 import { getDues, getFeeSettings, getPayments } from '@/lib/fee-data';
 import { requireSession } from '@/lib/session';
 import { getBranches } from '@/lib/setup-data';
@@ -159,7 +160,10 @@ async function Dues({
                 <th className="py-2 pr-4 font-medium">Due date</th>
                 <th className="py-2 pr-4 text-right font-medium">Paid</th>
                 <th className="py-2 pr-4 text-right font-medium">Due</th>
-                {showBranch && <th className="py-2 font-medium">Branch</th>}
+                {showBranch && <th className="py-2 pr-4 font-medium">Branch</th>}
+                <th className="py-2">
+                  <span className="sr-only">WhatsApp reminder</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
@@ -191,8 +195,11 @@ async function Dues({
                   <td className="py-2 pr-4 text-right">{formatRupees(d.paidPaise)}</td>
                   <td className="py-2 pr-4 text-right font-medium">{formatRupees(d.duePaise)}</td>
                   {showBranch && (
-                    <td className="py-2 text-zinc-600 dark:text-zinc-400">{d.branchName}</td>
+                    <td className="py-2 pr-4 text-zinc-600 dark:text-zinc-400">{d.branchName}</td>
                   )}
+                  <td className="py-2 text-right">
+                    <RemindButton invoiceId={d.invoiceId} />
+                  </td>
                 </tr>
               ))}
             </tbody>

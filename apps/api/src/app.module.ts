@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
 import { StorageModule } from '@nestjs/storage';
 import { validateEnv, type Env } from './config/env.js';
 import { PrismaModule } from './database/prisma.module.js';
@@ -12,6 +13,11 @@ import { HealthModule } from './modules/health/health.module.js';
 import { PlansModule } from './modules/plans/plans.module.js';
 import { ShiftsModule } from './modules/shifts/shifts.module.js';
 import { FeesModule } from './modules/fees/fees.module.js';
+import { AttendanceModule } from './modules/attendance/attendance.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { JobsModule } from './modules/jobs/jobs.module.js';
+import { MessagingModule } from './modules/messaging/messaging.module.js';
+import { createQueueOptions } from './modules/queue/queue.config.js';
 import { createStorageOptions } from './modules/storage/storage.config.js';
 import { StudentsModule } from './modules/students/students.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
@@ -25,6 +31,11 @@ import { StaffModule } from './modules/staff/staff.module.js';
       useFactory: (config: ConfigService<Env, true>) =>
         createStorageOptions(config),
     }),
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) =>
+        createQueueOptions(config),
+    }),
     AuthModule,
     HealthModule,
     StaffModule,
@@ -36,6 +47,10 @@ import { StaffModule } from './modules/staff/staff.module.js';
     StudentsModule,
     FeesModule,
     ActivityModule,
+    MessagingModule,
+    AttendanceModule,
+    DashboardModule,
+    JobsModule,
   ],
 })
 export class AppModule {}

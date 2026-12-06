@@ -1,19 +1,27 @@
 'use client';
 
 import { useActionState } from 'react';
-import { ID_PROOF_LABEL, ID_PROOF_TYPES, type Student } from '@libms/shared';
+import { ID_PROOF_LABEL, ID_PROOF_TYPES, updateStudentSchema, type Student } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { updateStudentAction } from './actions';
 
 export function StudentEditForm({ student }: { student: Student }) {
   const [state, action, pending] = useActionState(updateStudentAction.bind(null, student.id), {});
   const v = state.values;
   const value = (field: keyof Student) => v?.[field] ?? (student[field] as string | null) ?? '';
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(updateStudentSchema);
+  const e = errorsFor(state.fieldErrors);
+  const messagesOff = v?.messagesOff ? v.messagesOff === 'on' : student.messagesOff;
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-3">
+    <form
+      action={action}
+      {...formProps}
+      onSubmit={validateSubmit}
+      className="grid gap-4 sm:grid-cols-3"
+    >
       <div className="sm:col-span-3">
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.success && <Alert kind="success">{state.success}</Alert>}
@@ -90,6 +98,7 @@ export function StudentEditForm({ student }: { student: Student }) {
       <TextField
         label="Last 4 of the ID"
         name="idProofLast4"
+        inputMode="numeric"
         maxLength={4}
         defaultValue={value('idProofLast4')}
         errors={e.idProofLast4}
@@ -112,6 +121,23 @@ export function StudentEditForm({ student }: { student: Student }) {
           defaultValue={value('notes')}
           errors={e.notes}
         />
+      </div>
+      <div className="sm:col-span-3">
+        <input type="hidden" name="messagesOff" value="false" />
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="messagesOff"
+            defaultChecked={messagesOff}
+            className="mt-0.5 size-4 rounded border-zinc-300"
+          />
+          <span>
+            <span className="font-medium">Don&apos;t send WhatsApp messages</span>
+            <span className="block text-xs text-zinc-500">
+              No fee reminders, receipts or notices go to this student.
+            </span>
+          </span>
+        </label>
       </div>
       <div className="sm:col-span-3">
         <Button type="submit" disabled={pending}>

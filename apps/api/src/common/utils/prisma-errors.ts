@@ -43,6 +43,36 @@ export function isExclusionViolation(error: unknown): boolean {
   );
 }
 
+/**
+ * Two transactions got in each other's way (deadlock 40P01 or serialization failure 40001, Prisma
+ * P2034). Safe to run the whole transaction again. Concurrent inserts that hit the same exclusion
+ * constraint can deadlock instead of reporting the clash.
+ */
+export function isWriteConflict(error: unknown): boolean {
+  if ((error as { code?: unknown } | null)?.code === 'P2034') return true;
+  return /40P01|40001|TransactionWriteConflict|deadlock detected/i.test(
+    errorText(error),
+  );
+}
+
+/** Runs `work`, again (up to `attempts` times) when it fails with a write conflict. */
+export async function retryOnWriteConflict<T>(
+  work: () => Promise<T>,
+  attempts = 3,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work();
+    } catch (error) {
+      if (attempt >= attempts || !isWriteConflict(error)) throw error;
+      // A short random pause so the retries do not collide again.
+      await new Promise((resolve) =>
+        setTimeout(resolve, 20 + Math.random() * 80),
+      );
+    }
+  }
+}
+
 function errorText(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
   const meta = (error as { meta?: unknown }).meta;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { emailField, nameField, passwordField, phoneField } from './common.js';
+import { emailField, nameField, passwordField, personNameField, phoneField } from './common.js';
 
 const needEmailOrPhone = (value: { email?: string; phone?: string }) =>
   Boolean(value.email || value.phone);
@@ -8,7 +8,7 @@ const emailOrPhoneMessage = { message: 'Give an email or a mobile number', path:
 export const signupSchema = z
   .object({
     libraryName: nameField,
-    ownerName: nameField,
+    ownerName: personNameField,
     email: emailField,
     phone: phoneField,
     password: passwordField,

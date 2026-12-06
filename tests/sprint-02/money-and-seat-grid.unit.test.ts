@@ -1,4 +1,10 @@
-import { formatRupees, nextSeatLabel, paiseToRupeesInput, planSeatGrid, rupeesToPaise } from '@libms/shared';
+import {
+  formatRupees,
+  nextSeatLabel,
+  paiseToRupeesInput,
+  planSeatGrid,
+  rupeesToPaise,
+} from '@libms/shared';
 
 describe('Sprint 2 · money', () => {
   it('converts rupees to paise without float errors', () => {

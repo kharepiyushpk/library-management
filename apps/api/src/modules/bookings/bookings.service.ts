@@ -19,7 +19,10 @@ import {
 } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import { fromDbDate, toDbDate } from '../../common/utils/dates.js';
-import { isExclusionViolation } from '../../common/utils/prisma-errors.js';
+import {
+  isExclusionViolation,
+  retryOnWriteConflict,
+} from '../../common/utils/prisma-errors.js';
 import type {
   BookingEndReason,
   Prisma,
@@ -438,10 +441,13 @@ export class BookingsService {
 
   // ----- internals -----
 
-  /** Runs `work` in a transaction; a clash the database caught (a race) becomes a 409. */
+  /**
+   * Runs `work` in a transaction; a clash the database caught (a race) becomes a 409. A deadlock
+   * between racing bookings is retried: the check before inserting then sees the winner.
+   */
   private async transaction<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
     try {
-      return await this.prisma.$transaction(work);
+      return await retryOnWriteConflict(() => this.prisma.$transaction(work));
     } catch (error) {
       if (isExclusionViolation(error))
         throw new ConflictException(RACE_MESSAGE);

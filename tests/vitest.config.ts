@@ -16,6 +16,8 @@ export default defineConfig({
           fileParallelism: false,
           // Password hashing (scrypt) is deliberately slow; some flows hash several times.
           testTimeout: 30_000,
+          // Booting the app connects the job queue; a cold first run (CI) needs longer.
+          hookTimeout: 60_000,
         },
       },
     ],

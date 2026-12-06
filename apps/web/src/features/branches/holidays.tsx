@@ -1,10 +1,11 @@
 'use client';
 
 import { useActionState } from 'react';
-import type { Holiday } from '@libms/shared';
+import { createHolidaySchema, type Holiday } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { addHolidayAction, removeHolidayAction } from './actions';
 
 const dateFormat = new Intl.DateTimeFormat('en-IN', {
@@ -26,7 +27,8 @@ export function Holidays({
 }) {
   const [state, action, pending] = useActionState(addHolidayAction.bind(null, branchId), {});
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(createHolidaySchema);
+  const e = errorsFor(state.fieldErrors);
   return (
     <div className="flex flex-col gap-4">
       {holidays.length === 0 ? (
@@ -51,7 +53,12 @@ export function Holidays({
         </ul>
       )}
       {canEdit && (
-        <form action={action} className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+        <form
+          action={action}
+          {...formProps}
+          onSubmit={validateSubmit}
+          className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end"
+        >
           <TextField
             label="Date"
             name="date"

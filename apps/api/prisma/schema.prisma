@@ -39,6 +39,7 @@ model Library {
   updatedAt                 DateTime      @updatedAt @map("updated_at")
   users                     User[]
   branches                  Branch[]
+  messagingSettings         MessagingSettings?
 
   @@map("libraries")
 }
@@ -317,6 +318,8 @@ model Student {
   idProofKey    String?       @map("id_proof_key")
   notes         String?
   status        StudentStatus @default(ACTIVE)
+  /// The student asked not to get WhatsApp / SMS messages (reminders, notices).
+  messagesOff   Boolean       @default(false) @map("messages_off")
   joinedOn      DateTime      @map("joined_on") @db.Date
   createdById   String?       @map("created_by_id") @db.Uuid
   createdAt     DateTime      @default(now()) @map("created_at")
@@ -324,6 +327,8 @@ model Student {
   bookings      Booking[]
   invoices      Invoice[]
   payments      Payment[]
+  messages      Message[]
+  visits        Attendance[]
 
   @@unique([libraryId, admissionNo])
   @@unique([libraryId, phone])
@@ -493,4 +498,117 @@ model ActivityLog {
   @@index([libraryId, createdAt])
   @@index([branchId, createdAt])
   @@map("activity_logs")
+}
+
+// ----- Sprint 5: messages and attendance -----
+
+enum MessageChannel {
+  WHATSAPP
+  SMS
+}
+
+enum MessageLanguage {
+  EN
+  HI
+}
+
+enum MessageKind {
+  FEE_DUE_SOON
+  FEE_DUE_TODAY
+  FEE_OVERDUE
+  PLAN_EXPIRY
+  WELCOME
+  RECEIPT
+  NOTICE
+}
+
+enum MessageStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// What the library sends automatically, and when. One row per library, made on first use.
+model MessagingSettings {
+  libraryId        String          @id @map("library_id") @db.Uuid
+  library          Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  /// Daily fee and plan-expiry reminders on or off.
+  remindersOn      Boolean         @default(true) @map("reminders_on")
+  language         MessageLanguage @default(EN)
+  /// Hour of the day (India time) the daily reminders go out.
+  sendHour         Int             @default(9) @map("send_hour")
+  /// Days before the due date to remind; 0 = on the due date.
+  feeDaysBefore    Int[]           @default([3, 1, 0]) @map("fee_days_before")
+  /// Days after the due date to remind while unpaid.
+  feeDaysAfter     Int[]           @default([1, 3, 7]) @map("fee_days_after")
+  /// Days before a plan ends (with no renewal) to remind.
+  expiryDaysBefore Int[]           @default([3, 1]) @map("expiry_days_before")
+  welcomeOn        Boolean         @default(true) @map("welcome_on")
+  receiptOn        Boolean         @default(true) @map("receipt_on")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  @@map("messaging_settings")
+}
+
+/// Every WhatsApp / SMS message: the outbox the queue works from, and the usage log.
+model Message {
+  id                String          @id @default(uuid()) @db.Uuid
+  libraryId         String          @map("library_id") @db.Uuid
+  branchId          String?         @map("branch_id") @db.Uuid
+  studentId         String?         @map("student_id") @db.Uuid
+  student           Student?        @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  kind              MessageKind
+  channel           MessageChannel  @default(WHATSAPP)
+  language          MessageLanguage
+  /// Phone number with country code, e.g. +919876543210.
+  to                String
+  /// Provider template name and its {{1}}, {{2}} … values.
+  template          String
+  params            Json
+  /// The text as the student reads it (for the log).
+  body              String
+  status            MessageStatus   @default(QUEUED)
+  /// Stops the same reminder going twice (e.g. fee:<invoice>:<due date>:-3); null = no check.
+  dedupeKey         String?         @map("dedupe_key")
+  attempts          Int             @default(0)
+  providerMessageId String?         @map("provider_message_id")
+  error             String?
+  /// Who sent it by hand; null = sent automatically.
+  sentById          String?         @map("sent_by_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at")
+  sentAt            DateTime?       @map("sent_at")
+
+  @@unique([libraryId, dedupeKey])
+  @@index([libraryId, createdAt])
+  @@index([status, createdAt])
+  @@map("messages")
+}
+
+enum AttendanceMethod {
+  MANUAL
+  QR
+}
+
+/// One visit: checked in, and (later) checked out. A student has at most one open visit.
+model Attendance {
+  id             String           @id @default(uuid()) @db.Uuid
+  libraryId      String           @map("library_id") @db.Uuid
+  branchId       String           @map("branch_id") @db.Uuid
+  studentId      String           @map("student_id") @db.Uuid
+  student        Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// India date of the check-in.
+  date           DateTime         @db.Date
+  checkInAt      DateTime         @map("check_in_at")
+  checkOutAt     DateTime?        @map("check_out_at")
+  /// Closed by the nightly job, not by staff (the student left without checking out).
+  autoClosed     Boolean          @default(false) @map("auto_closed")
+  method         AttendanceMethod @default(MANUAL)
+  checkedInById  String?          @map("checked_in_by_id") @db.Uuid
+  checkedOutById String?          @map("checked_out_by_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@index([branchId, date])
+  @@index([studentId, date])
+  @@map("attendance")
 }

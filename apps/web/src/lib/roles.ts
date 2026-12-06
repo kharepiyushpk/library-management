@@ -17,4 +17,8 @@ export const can = {
   adjustFees: (role: Role) => role === 'OWNER' || role === 'MANAGER',
   voidMoney: (role: Role) => role === 'OWNER',
   viewActivity: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+  /** Message log and notices; the settings are the owner's. */
+  viewMessages: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+  messageSettings: (role: Role) => role === 'OWNER',
+  manageStaff: (role: Role) => role === 'OWNER' || role === 'MANAGER',
 };

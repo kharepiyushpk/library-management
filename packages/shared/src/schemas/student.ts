@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { ID_PROOF_TYPES, STUDENT_FILTERS, STUDENT_STATUSES } from '../constants/students.js';
 import {
+  booleanField,
   clearableText,
   dateField,
   emailField,
   idField,
   intField,
-  nameField,
+  birthDateField,
+  personNameField,
   optionalText,
   phoneField,
   requiredPhoneField,
@@ -31,40 +33,46 @@ export const bookingRequestSchema = z.object({
 });
 export type BookingRequestInput = z.input<typeof bookingRequestSchema>;
 
-export const createStudentSchema = z.object({
-  branchId: idField,
-  name: nameField,
-  phone: requiredPhoneField,
-  whatsapp: phoneField,
-  email: emailField,
-  address: optionalText(300),
-  guardianName: optionalText(100),
-  guardianPhone: phoneField,
-  examGoal: optionalText(100),
-  dateOfBirth: z.preprocess(blankToUndefined, dateField.optional()),
-  idProofType: z.preprocess(blankToUndefined, z.enum(ID_PROOF_TYPES).optional()),
-  idProofLast4: z.preprocess(blankToUndefined, idLast4.optional()),
-  notes: optionalText(1000),
-  joinedOn: z.preprocess(blankToUndefined, dateField.optional()),
-  /** Book a seat straight away (admission with seat). */
-  booking: bookingRequestSchema.optional(),
-});
+export const createStudentSchema = z
+  .object({
+    branchId: idField,
+    name: personNameField,
+    phone: requiredPhoneField,
+    whatsapp: phoneField,
+    email: emailField,
+    address: optionalText(300),
+    guardianName: z.preprocess(blankToUndefined, personNameField.optional()),
+    guardianPhone: phoneField,
+    examGoal: optionalText(100),
+    dateOfBirth: z.preprocess(blankToUndefined, birthDateField.optional()),
+    idProofType: z.preprocess(blankToUndefined, z.enum(ID_PROOF_TYPES).optional()),
+    idProofLast4: z.preprocess(blankToUndefined, idLast4.optional()),
+    notes: optionalText(1000),
+    joinedOn: z.preprocess(blankToUndefined, dateField.optional()),
+    /** Book a seat straight away (admission with seat). */
+    booking: bookingRequestSchema.optional(),
+  })
+  .refine((s) => !s.guardianPhone || s.guardianPhone !== s.phone, {
+    message: "The guardian's mobile cannot be the student's own",
+    path: ['guardianPhone'],
+  });
 export type CreateStudentInput = z.input<typeof createStudentSchema>;
 
 export const updateStudentSchema = z
   .object({
-    name: nameField.optional(),
+    name: personNameField.optional(),
     phone: phoneField,
     whatsapp: z.preprocess(blankToNull, z.union([z.null(), phoneField])).optional(),
     email: z.preprocess(blankToNull, z.union([z.null(), emailField])).optional(),
     address: clearableText(300),
-    guardianName: clearableText(100),
+    guardianName: z.preprocess(blankToNull, personNameField.nullable().optional()),
     guardianPhone: z.preprocess(blankToNull, z.union([z.null(), phoneField])).optional(),
     examGoal: clearableText(100),
-    dateOfBirth: z.preprocess(blankToNull, dateField.nullable().optional()),
+    dateOfBirth: z.preprocess(blankToNull, birthDateField.nullable().optional()),
     idProofType: z.preprocess(blankToNull, z.enum(ID_PROOF_TYPES).nullable().optional()),
     idProofLast4: z.preprocess(blankToNull, idLast4.nullable().optional()),
     notes: clearableText(1000),
+    messagesOff: booleanField.optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
 export type UpdateStudentInput = z.input<typeof updateStudentSchema>;

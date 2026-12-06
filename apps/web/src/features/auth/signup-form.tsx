@@ -2,17 +2,20 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { signupSchema } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { signupAction } from './actions';
 
 export function SignupForm() {
   const [state, action, pending] = useActionState(signupAction, {});
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(signupSchema);
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const e = errorsFor(state.fieldErrors);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} {...formProps} onSubmit={validateSubmit} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <TextField
         label="Library name"
@@ -52,7 +55,7 @@ export function SignupForm() {
         type="password"
         autoComplete="new-password"
         errors={e.password}
-        hint="At least 8 characters."
+        hint="At least 8 characters, with a letter and a number."
         required
       />
       <Button type="submit" disabled={pending}>

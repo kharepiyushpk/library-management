@@ -1,10 +1,11 @@
 'use client';
 
 import { useActionState } from 'react';
-import { COMMON_SHIFTS, formatShiftRange, parseTime } from '@libms/shared';
+import { COMMON_SHIFTS, formatShiftRange, parseTime, createShiftSchema } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { addPresetShiftsAction, createShiftAction } from './actions';
 
 /** One-click common shifts; ones the branch already has are left out. */
@@ -56,9 +57,15 @@ export function ShiftPresetsForm({
 export function AddShiftForm({ branchId }: { branchId: string }) {
   const [state, action, pending] = useActionState(createShiftAction.bind(null, branchId), {});
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(createShiftSchema);
+  const e = errorsFor(state.fieldErrors);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_9rem_9rem_auto] sm:items-end">
+    <form
+      action={action}
+      {...formProps}
+      onSubmit={validateSubmit}
+      className="grid gap-3 sm:grid-cols-[1fr_9rem_9rem_auto] sm:items-end"
+    >
       <TextField
         label="Shift name"
         name="name"

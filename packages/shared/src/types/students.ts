@@ -60,6 +60,8 @@ export interface Student extends StudentSummary {
   idProofLast4: string | null;
   hasIdProof: boolean;
   notes: string | null;
+  /** The student asked not to get WhatsApp / SMS messages. */
+  messagesOff: boolean;
   createdAt: string;
   bookings: Booking[];
 }

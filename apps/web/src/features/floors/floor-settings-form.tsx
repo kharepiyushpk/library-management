@@ -1,17 +1,19 @@
 'use client';
 
 import { useActionState, useTransition } from 'react';
-import type { Floor } from '@libms/shared';
+import { updateFloorSchema, type Floor } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { deleteFloorAction, updateFloorAction } from './actions';
 
 export function FloorSettingsForm({ floor }: { floor: Floor }) {
   const [state, action, pending] = useActionState(updateFloorAction.bind(null, floor.id), {});
   const [deleting, startDelete] = useTransition();
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(updateFloorSchema);
+  const e = errorsFor(state.fieldErrors);
 
   function remove() {
     const seats = floor.seats.length;
@@ -30,6 +32,8 @@ export function FloorSettingsForm({ floor }: { floor: Floor }) {
   return (
     <form
       action={action}
+      {...formProps}
+      onSubmit={validateSubmit}
       className="grid gap-3 sm:grid-cols-[1fr_6rem_6rem_auto_auto] sm:items-end"
     >
       <TextField label="Name" name="name" defaultValue={v.name ?? floor.name} errors={e.name} />

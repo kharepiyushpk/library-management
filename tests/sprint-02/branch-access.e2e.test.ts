@@ -26,7 +26,8 @@ describe('Sprint 2 · who can change which branch (e2e)', () => {
     const late = await addStaffLogin(app, token, 'MANAGER');
     expect(late.member.branchIds).toEqual([branch.id]);
 
-    const staff = (await http().get('/api/staff').set(bearer(token)).expect(200)).body as StaffMember[];
+    const staff = (await http().get('/api/staff').set(bearer(token)).expect(200))
+      .body as StaffMember[];
     expect(staff.find((m) => m.id === early.member.id)?.branchIds).toEqual([branch.id]);
 
     // With two branches nothing is assumed.
@@ -42,7 +43,8 @@ describe('Sprint 2 · who can change which branch (e2e)', () => {
     const other = await createBranch(app, token, 'Other');
     const manager = await addStaffLogin(app, token, 'MANAGER', { branchIds: [mine.id] });
 
-    const visible = (await http().get('/api/branches').set(bearer(manager.token)).expect(200)).body as BranchSummary[];
+    const visible = (await http().get('/api/branches').set(bearer(manager.token)).expect(200))
+      .body as BranchSummary[];
     expect(visible.map((b) => b.id)).toEqual([mine.id]);
 
     // Own branch: floors and shifts yes.
@@ -63,9 +65,19 @@ describe('Sprint 2 · who can change which branch (e2e)', () => {
     await http()
       .post(`/api/branches/${mine.id}/plans`)
       .set(bearer(manager.token))
-      .send({ name: 'Monthly', shiftId: (shift.body as { id: string }).id, durationUnit: 'MONTH', durationCount: 1, pricePaise: 1 })
+      .send({
+        name: 'Monthly',
+        shiftId: (shift.body as { id: string }).id,
+        durationUnit: 'MONTH',
+        durationCount: 1,
+        pricePaise: 1,
+      })
       .expect(403);
-    await http().patch(`/api/branches/${mine.id}`).set(bearer(manager.token)).send({ name: 'Renamed' }).expect(403);
+    await http()
+      .patch(`/api/branches/${mine.id}`)
+      .set(bearer(manager.token))
+      .send({ name: 'Renamed' })
+      .expect(403);
     await http().post('/api/branches').set(bearer(manager.token)).send({ name: 'New' }).expect(403);
 
     // Another branch of the same library: no.
@@ -78,14 +90,26 @@ describe('Sprint 2 · who can change which branch (e2e)', () => {
 
     // Owner moves the manager to the other branch: access follows.
     const moved = (
-      await http().patch(`/api/staff/${manager.member.id}/branches`).set(bearer(token)).send({ branchIds: [other.id] }).expect(200)
+      await http()
+        .patch(`/api/staff/${manager.member.id}/branches`)
+        .set(bearer(token))
+        .send({ branchIds: [other.id] })
+        .expect(200)
     ).body as StaffMember;
     expect(moved.branchIds).toEqual([other.id]);
-    await http().patch(`/api/floors/${floor.id}`).set(bearer(manager.token)).send({ name: 'Renamed' }).expect(403);
+    await http()
+      .patch(`/api/floors/${floor.id}`)
+      .set(bearer(manager.token))
+      .send({ name: 'Renamed' })
+      .expect(403);
     await http().get(`/api/branches/${other.id}/floors`).set(bearer(manager.token)).expect(200);
 
     // Only the owner assigns branches.
-    await http().patch(`/api/staff/${manager.member.id}/branches`).set(bearer(manager.token)).send({ branchIds: [mine.id] }).expect(403);
+    await http()
+      .patch(`/api/staff/${manager.member.id}/branches`)
+      .set(bearer(manager.token))
+      .send({ branchIds: [mine.id] })
+      .expect(403);
   });
 
   it('staff can see their branch setup but not change it', async () => {
@@ -122,7 +146,13 @@ describe('Sprint 2 · who can change which branch (e2e)', () => {
     await http()
       .post('/api/staff')
       .set(bearer(manager.token))
-      .send({ name: 'Other Staff', email: 'x.' + Date.now() + '@test.libms.in', role: 'STAFF', password: 'Secret@1234', branchIds: [other.id] })
+      .send({
+        name: 'Other Staff',
+        email: 'x.' + Date.now() + '@test.libms.in',
+        role: 'STAFF',
+        password: 'Secret@1234',
+        branchIds: [other.id],
+      })
       .expect(403);
   });
 
@@ -142,7 +172,11 @@ describe('Sprint 2 · who can change which branch (e2e)', () => {
     expect((await http().get('/api/branches').set(bearer(bToken)).expect(200)).body).toEqual([]);
     await http().get(`/api/branches/${branchA.id}`).set(bearer(bToken)).expect(404);
     await http().get(`/api/branches/${branchA.id}/floors`).set(bearer(bToken)).expect(404);
-    await http().patch(`/api/floors/${floorA.id}`).set(bearer(bToken)).send({ name: 'Mine now' }).expect(404);
+    await http()
+      .patch(`/api/floors/${floorA.id}`)
+      .set(bearer(bToken))
+      .send({ name: 'Mine now' })
+      .expect(404);
     await http()
       .patch(`/api/floors/${floorA.id}/seats`)
       .set(bearer(bToken))

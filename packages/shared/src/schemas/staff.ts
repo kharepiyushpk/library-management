@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { ASSIGNABLE_STAFF_ROLES } from '../constants/roles.js';
-import { emailField, idField, nameField, passwordField, phoneField } from './common.js';
+import { emailField, idField, passwordField, personNameField, phoneField } from './common.js';
 import { emailOrPhoneMessage, needEmailOrPhone } from './auth.js';
 
 export const createStaffSchema = z
   .object({
-    name: nameField,
+    name: personNameField,
     email: emailField,
     phone: phoneField,
     role: z.enum(ASSIGNABLE_STAFF_ROLES),
@@ -18,7 +18,7 @@ export type CreateStaffInput = z.input<typeof createStaffSchema>;
 
 export const updateStaffSchema = z
   .object({
-    name: nameField.optional(),
+    name: personNameField.optional(),
     role: z.enum(ASSIGNABLE_STAFF_ROLES).optional(),
     isActive: z.boolean().optional(),
   })

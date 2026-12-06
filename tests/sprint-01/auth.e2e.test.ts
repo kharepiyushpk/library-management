@@ -86,7 +86,10 @@ describe('Sprint 1 · signup, login and tokens (e2e)', () => {
     const owner = await signupOwner(app);
     const first = owner.tokens.refreshToken;
 
-    const rotated = await http().post('/api/auth/refresh').send({ refreshToken: first }).expect(200);
+    const rotated = await http()
+      .post('/api/auth/refresh')
+      .send({ refreshToken: first })
+      .expect(200);
     const second = (rotated.body as AuthTokens).refreshToken;
     expect(second).not.toBe(first);
 
@@ -97,7 +100,10 @@ describe('Sprint 1 · signup, login and tokens (e2e)', () => {
 
   it('logout revokes the refresh token', async () => {
     const owner = await signupOwner(app);
-    await http().post('/api/auth/logout').send({ refreshToken: owner.tokens.refreshToken }).expect(204);
+    await http()
+      .post('/api/auth/logout')
+      .send({ refreshToken: owner.tokens.refreshToken })
+      .expect(204);
     await http()
       .post('/api/auth/refresh')
       .send({ refreshToken: owner.tokens.refreshToken })

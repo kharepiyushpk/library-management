@@ -2,22 +2,26 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { loginSchema } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { loginAction } from './actions';
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, {});
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(loginSchema);
+  const e = errorsFor(state.fieldErrors);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} {...formProps} onSubmit={validateSubmit} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <TextField
         label="Email or mobile number"
         name="identifier"
         autoComplete="username"
         defaultValue={state.values?.identifier}
-        errors={state.fieldErrors?.identifier}
+        errors={e.identifier}
         required
       />
       <TextField
@@ -25,7 +29,7 @@ export function LoginForm() {
         name="password"
         type="password"
         autoComplete="current-password"
-        errors={state.fieldErrors?.password}
+        errors={e.password}
         required
       />
       <Button type="submit" disabled={pending}>

@@ -50,7 +50,9 @@ describe('Sprint 1 · signup schema', () => {
   });
 
   it('rejects short passwords and bad phones', () => {
-    expect(signupSchema.safeParse({ ...base, email: 'a@b.in', password: 'short' }).success).toBe(false);
+    expect(signupSchema.safeParse({ ...base, email: 'a@b.in', password: 'short' }).success).toBe(
+      false,
+    );
     expect(signupSchema.safeParse({ ...base, phone: '12345' }).success).toBe(false);
   });
 });

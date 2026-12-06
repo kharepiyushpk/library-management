@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import {
+  invoiceAdjustmentSchema,
+  recordPaymentSchema,
   PAYMENT_MODES,
   PAYMENT_MODE_LABEL,
   formatDate,
@@ -16,6 +18,9 @@ import {
 } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { remindInvoiceAction } from '@/features/messages/actions';
+import { amountRupees } from '@/lib/money-input';
+import { useFormValidation } from '@/lib/use-form-validation';
 import {
   adjustInvoiceAction,
   invoiceBookingAction,
@@ -25,7 +30,7 @@ import {
 import { PaymentStateBadge } from './fee-badges';
 
 const input =
-  'rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900';
+  'rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900';
 const small = 'px-3 py-1 text-xs';
 
 type Open = { invoiceId: string; form: 'pay' | 'discount' | 'late-fee' } | null;
@@ -49,13 +54,17 @@ export function FeesPanel({
   const [done, setDone] = useState<{ text: string; paymentId?: string }>();
   const [pending, startTransition] = useTransition();
 
-  const act = (work: () => Promise<{ error?: string; paymentId?: string }>, text: string) =>
+  const act = (
+    work: () => Promise<{ error?: string; success?: string; paymentId?: string }>,
+    text: string,
+  ) =>
     startTransition(async () => {
+      setDone(undefined);
       const result = await work();
       setError(result.error);
       if (!result.error) {
         setOpen(null);
-        setDone({ text, paymentId: result.paymentId });
+        setDone({ text: result.success ?? text, paymentId: result.paymentId });
       }
     });
 
@@ -153,6 +162,7 @@ export function FeesPanel({
               kind === 'discount' ? 'Discount added.' : 'Late fee added.',
             )
           }
+          onRemind={() => act(() => remindInvoiceAction(invoice.id), 'Reminder sent.')}
           onVoidInvoice={() => voidIt('invoices', invoice.id, formatInvoiceNo(invoice.invoiceNo))}
           onVoidPayment={(id, receiptNo) => voidIt('payments', id, formatReceiptNo(receiptNo))}
         />
@@ -171,6 +181,7 @@ function InvoiceCard({
   onOpen,
   onPay,
   onAdjust,
+  onRemind,
   onVoidInvoice,
   onVoidPayment,
 }: {
@@ -189,6 +200,7 @@ function InvoiceCard({
     note: string;
   }) => void;
   onAdjust: (kind: 'discount' | 'late-fee', values: { amount: string; reason: string }) => void;
+  onRemind: () => void;
   onVoidInvoice: () => void;
   onVoidPayment: (id: string, receiptNo: number) => void;
 }) {
@@ -284,6 +296,17 @@ function InvoiceCard({
                 Record payment
               </Button>
             )}
+            {invoice.duePaise > 0 && (
+              <Button
+                variant="secondary"
+                className={small}
+                disabled={pending}
+                onClick={onRemind}
+                title="Send the fee reminder on WhatsApp now"
+              >
+                Send reminder
+              </Button>
+            )}
             {canAdjust && invoice.duePaise > 0 && (
               <Button variant="secondary" className={small} onClick={() => onOpen('discount')}>
                 Discount / waive
@@ -325,6 +348,39 @@ function InvoiceCard({
   );
 }
 
+/** A compact labelled control with its error under it. */
+function Inline({
+  label,
+  name,
+  errors,
+  children,
+}: {
+  label: string;
+  name: string;
+  errors?: string[];
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <label htmlFor={name} className="font-medium">
+        {label}
+      </label>
+      {children}
+      {errors?.length ? (
+        <p id={`${name}-error`} role="alert" className="max-w-56 text-xs text-red-600">
+          {errors.join(' · ')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** aria wiring for a control in Inline. */
+const invalid = (name: string, errors?: string[]) =>
+  errors?.length
+    ? { 'aria-invalid': true as const, 'aria-describedby': `${name}-error` }
+    : { 'aria-invalid': undefined };
+
 function PaymentForm({
   due,
   today,
@@ -344,71 +400,95 @@ function PaymentForm({
     note: string;
   }) => void;
 }) {
-  const [values, setValues] = useState({
-    amount: paiseToRupeesInput(due),
-    mode: 'CASH',
-    reference: '',
-    paidOn: today,
-    note: '',
-  });
-  const set =
-    (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setValues((v) => ({ ...v, [key]: e.target.value }));
+  const [mode, setMode] = useState('CASH');
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(
+    recordPaymentSchema,
+    amountRupees,
+  );
+  const e = errorsFor();
   return (
     <form
-      className="flex flex-wrap items-end gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit(values);
+      className="flex flex-wrap items-start gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900"
+      {...formProps}
+      onSubmit={(event) => {
+        if (!validateSubmit(event)) return;
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const text = (key: string) => String(data.get(key) ?? '');
+        onSubmit({
+          amount: text('amount'),
+          mode: text('mode'),
+          reference: text('reference'),
+          paidOn: text('paidOn'),
+          note: text('note'),
+        });
       }}
     >
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Amount (₹)</span>
+      <Inline label="Amount (₹)" name="amount" errors={e.amount}>
         <input
+          id="amount"
+          name="amount"
           className={`${input} w-28`}
           inputMode="decimal"
-          value={values.amount}
-          onChange={set('amount')}
-          required
+          defaultValue={paiseToRupeesInput(due)}
+          autoFocus
+          {...invalid('amount', e.amount)}
         />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Mode</span>
-        <select className={input} value={values.mode} onChange={set('mode')}>
-          {PAYMENT_MODES.map((mode) => (
-            <option key={mode} value={mode}>
-              {PAYMENT_MODE_LABEL[mode]}
+      </Inline>
+      <Inline label="Mode" name="mode" errors={e.mode}>
+        <select
+          id="mode"
+          name="mode"
+          className={input}
+          value={mode}
+          onChange={(event) => setMode(event.target.value)}
+        >
+          {PAYMENT_MODES.map((m) => (
+            <option key={m} value={m}>
+              {PAYMENT_MODE_LABEL[m]}
             </option>
           ))}
         </select>
-      </label>
-      {values.mode !== 'CASH' && (
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Transaction / ref no.</span>
-          <input className={`${input} w-44`} value={values.reference} onChange={set('reference')} />
-        </label>
+      </Inline>
+      {mode !== 'CASH' && (
+        <Inline label="Transaction / ref no." name="reference" errors={e.reference}>
+          <input
+            id="reference"
+            name="reference"
+            className={`${input} w-44`}
+            maxLength={100}
+            {...invalid('reference', e.reference)}
+          />
+        </Inline>
       )}
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Paid on</span>
+      <Inline label="Paid on" name="paidOn" errors={e.paidOn}>
         <input
+          id="paidOn"
+          name="paidOn"
           type="date"
           className={input}
           max={today}
-          value={values.paidOn}
-          onChange={set('paidOn')}
-          required
+          defaultValue={today}
+          {...invalid('paidOn', e.paidOn)}
         />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Note</span>
-        <input className={`${input} w-48`} value={values.note} onChange={set('note')} />
-      </label>
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Saving…' : 'Save payment'}
-      </Button>
-      <Button type="button" variant="secondary" onClick={onCancel}>
-        Close
-      </Button>
+      </Inline>
+      <Inline label="Note" name="note" errors={e.note}>
+        <input
+          id="note"
+          name="note"
+          className={`${input} w-48`}
+          maxLength={300}
+          {...invalid('note', e.note)}
+        />
+      </Inline>
+      <div className="flex gap-2 self-end">
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Saving…' : 'Save payment'}
+        </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          Close
+        </Button>
+      </div>
       <p className="w-full text-xs text-zinc-500">
         Due: {formatRupees(due)}. A smaller amount is saved as a part payment.
       </p>
@@ -430,53 +510,68 @@ function AdjustForm({
   onSubmit: (values: { amount: string; reason: string }) => void;
 }) {
   const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(
+    invoiceAdjustmentSchema,
+    amountRupees,
+  );
+  const e = errorsFor();
   return (
     <form
-      className="flex flex-wrap items-end gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit({ amount, reason });
+      className="flex flex-wrap items-start gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900"
+      {...formProps}
+      onSubmit={(event) => {
+        if (!validateSubmit(event)) return;
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        onSubmit({ amount, reason: String(data.get('reason') ?? '') });
       }}
     >
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">{kind === 'discount' ? 'Discount' : 'Late fee'} (₹)</span>
+      <Inline
+        label={`${kind === 'discount' ? 'Discount' : 'Late fee'} (₹)`}
+        name="amount"
+        errors={e.amount}
+      >
         <input
+          id="amount"
+          name="amount"
           className={`${input} w-28`}
           inputMode="decimal"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          required
+          onChange={(event) => setAmount(event.target.value)}
+          autoFocus
+          {...invalid('amount', e.amount)}
         />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Reason</span>
+      </Inline>
+      <Inline label="Reason" name="reason" errors={e.reason}>
         <input
+          id="reason"
+          name="reason"
           className={`${input} w-64`}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
+          maxLength={200}
           placeholder={
             kind === 'discount' ? 'Sibling, topper, festival offer…' : 'Paid after the due date'
           }
-          required
+          {...invalid('reason', e.reason)}
         />
-      </label>
-      {kind === 'discount' && (
-        <Button
-          type="button"
-          variant="secondary"
-          className={small}
-          onClick={() => setAmount(paiseToRupeesInput(due))}
-        >
-          Waive all {formatRupees(due)}
+      </Inline>
+      <div className="flex flex-wrap gap-2 self-end">
+        {kind === 'discount' && (
+          <Button
+            type="button"
+            variant="secondary"
+            className={small}
+            onClick={() => setAmount(paiseToRupeesInput(due))}
+          >
+            Waive all {formatRupees(due)}
+          </Button>
+        )}
+        <Button type="submit" disabled={pending}>
+          {kind === 'discount' ? 'Give discount' : 'Add late fee'}
         </Button>
-      )}
-      <Button type="submit" disabled={pending}>
-        {kind === 'discount' ? 'Give discount' : 'Add late fee'}
-      </Button>
-      <Button type="button" variant="secondary" onClick={onCancel}>
-        Close
-      </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          Close
+        </Button>
+      </div>
     </form>
   );
 }

@@ -1,11 +1,31 @@
 'use client';
 
 import { useActionState } from 'react';
-import { formatShiftRange, type Shift } from '@libms/shared';
+import { createPlanSchema, formatShiftRange, type Shift } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField, TextField } from '@/components/ui/field';
+import { rupeeFields } from '@/lib/money-input';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { createPlanAction } from './actions';
+
+const money = rupeeFields(
+  {
+    price: 'pricePaise',
+    admissionFee: 'admissionFeePaise',
+    securityDeposit: 'securityDepositPaise',
+    lockerFee: 'lockerFeePaise',
+  },
+  { price: 'Enter the price' },
+);
+/** A blank name is filled in by the server ("Morning · 3 months"), so it passes here. */
+const planChecks = {
+  ...money,
+  toInput: (values: Record<string, string>) => ({
+    ...(money.toInput(values) as object),
+    name: values.name?.trim() || 'Plan',
+  }),
+};
 
 export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Shift[] }) {
   const activeShifts = shifts.filter((shift) => shift.isActive);
@@ -18,14 +38,20 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
     {},
   );
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(createPlanSchema, planChecks);
+  const e = errorsFor(state.fieldErrors);
 
   if (activeShifts.length === 0) {
     return <p className="text-sm text-zinc-500">Add a shift first; every plan is for one shift.</p>;
   }
 
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-3">
+    <form
+      action={action}
+      {...formProps}
+      onSubmit={validateSubmit}
+      className="grid gap-4 sm:grid-cols-3"
+    >
       <div className="sm:col-span-3">
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.success && <Alert kind="success">{state.success}</Alert>}
@@ -61,7 +87,8 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         <option value="DAY">Days</option>
       </SelectField>
       <TextField
-        label="Price (₹)"
+        label="Price"
+        suffix="(₹)"
         name="price"
         inputMode="decimal"
         defaultValue={v.price}
@@ -69,7 +96,8 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         required
       />
       <TextField
-        label="Admission fee (₹)"
+        label="Admission fee"
+        suffix="(₹)"
         name="admissionFee"
         inputMode="decimal"
         defaultValue={v.admissionFee}
@@ -77,7 +105,8 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         hint="One time, at joining."
       />
       <TextField
-        label="Security deposit (₹)"
+        label="Security deposit"
+        suffix="(₹)"
         name="securityDeposit"
         inputMode="decimal"
         defaultValue={v.securityDeposit}
@@ -85,7 +114,8 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         hint="Refundable."
       />
       <TextField
-        label="Locker fee (₹)"
+        label="Locker fee"
+        suffix="(₹)"
         name="lockerFee"
         inputMode="decimal"
         defaultValue={v.lockerFee}

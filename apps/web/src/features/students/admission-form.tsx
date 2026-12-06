@@ -3,13 +3,29 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { ID_PROOF_LABEL, ID_PROOF_TYPES, type Plan } from '@libms/shared';
+import { ID_PROOF_LABEL, ID_PROOF_TYPES, createStudentSchema, type Plan } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { createStudentAction } from './actions';
 import { SeatPicker } from './seat-picker';
 import { ACCEPT, checkFile, uploadStudentFile, type FileKind } from './upload';
+
+/** The same body the server action builds: the seat picker's hidden inputs become `booking`. */
+const admissionChecks = {
+  toInput: (values: Record<string, string>) => ({
+    ...values,
+    booking: values.seatId
+      ? { planId: values.planId, seatId: values.seatId, startDate: values.startDate }
+      : undefined,
+  }),
+  fieldOf: { booking: 'seatId' },
+  extraErrors: (values: Record<string, string>) =>
+    values.planId && !values.seatId
+      ? { seatId: ['Pick a free seat on the map, or choose "No seat yet"'] }
+      : {},
+};
 
 export function AdmissionForm({
   branchId,
@@ -30,7 +46,11 @@ export function AdmissionForm({
   const [uploading, setUploading] = useState(false);
   const [uploadProblems, setUploadProblems] = useState<string[]>([]);
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(
+    createStudentSchema,
+    admissionChecks,
+  );
+  const e = errorsFor(state.fieldErrors);
 
   // Saved: upload the files (kept out of the action, which caps bodies at 1 MB), then open the profile.
   const studentId = state.studentId;
@@ -84,7 +104,9 @@ export function AdmissionForm({
   return (
     <form
       action={action}
-      onSubmit={() => {
+      {...formProps}
+      onSubmit={(event) => {
+        if (!validateSubmit(event)) return;
         chosen.current = {
           photo: photo.current?.files?.[0],
           'id-proof': idProof.current?.files?.[0],

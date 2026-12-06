@@ -19,7 +19,10 @@ describe('Sprint 1 · staff logins, roles and tenant isolation (e2e)', () => {
   }
 
   async function login(email: string, password = PASSWORD) {
-    const res = await http().post('/api/auth/login').send({ identifier: email, password }).expect(200);
+    const res = await http()
+      .post('/api/auth/login')
+      .send({ identifier: email, password })
+      .expect(200);
     return res.body as AuthResponse;
   }
 
@@ -41,7 +44,11 @@ describe('Sprint 1 · staff logins, roles and tenant isolation (e2e)', () => {
     expect((await login(staff.email)).user.role).toBe('STAFF');
 
     const list = await http().get('/api/staff').set(bearer(owner.tokens.accessToken)).expect(200);
-    expect((list.body as StaffMember[]).map((m) => m.role).sort()).toEqual(['MANAGER', 'OWNER', 'STAFF']);
+    expect((list.body as StaffMember[]).map((m) => m.role).sort()).toEqual([
+      'MANAGER',
+      'OWNER',
+      'STAFF',
+    ]);
   });
 
   it('staff cannot manage logins; managers can only manage staff', async () => {
@@ -56,7 +63,12 @@ describe('Sprint 1 · staff logins, roles and tenant isolation (e2e)', () => {
     await http()
       .post('/api/staff')
       .set(bearer(managerToken))
-      .send({ name: 'Another Manager', email: uniqueEmail('m2'), role: 'MANAGER', password: PASSWORD })
+      .send({
+        name: 'Another Manager',
+        email: uniqueEmail('m2'),
+        role: 'MANAGER',
+        password: PASSWORD,
+      })
       .expect(403);
     await addStaff(managerToken, 'STAFF');
 
@@ -84,7 +96,10 @@ describe('Sprint 1 · staff logins, roles and tenant isolation (e2e)', () => {
       .send({ isActive: false })
       .expect(200);
 
-    await http().post('/api/auth/login').send({ identifier: staff.email, password: PASSWORD }).expect(403);
+    await http()
+      .post('/api/auth/login')
+      .send({ identifier: staff.email, password: PASSWORD })
+      .expect(403);
     await http().get('/api/auth/me').set(bearer(session.tokens.accessToken)).expect(401);
     await http()
       .post('/api/auth/refresh')
@@ -100,7 +115,10 @@ describe('Sprint 1 · staff logins, roles and tenant isolation (e2e)', () => {
       .set(bearer(owner.tokens.accessToken))
       .send({ newPassword: 'Reset@12345' })
       .expect(204);
-    await http().post('/api/auth/login').send({ identifier: staff.email, password: PASSWORD }).expect(401);
+    await http()
+      .post('/api/auth/login')
+      .send({ identifier: staff.email, password: PASSWORD })
+      .expect(401);
     await login(staff.email, 'Reset@12345');
   });
 
@@ -109,7 +127,10 @@ describe('Sprint 1 · staff logins, roles and tenant isolation (e2e)', () => {
     const libraryB = await signupOwner(app, 'Library B');
     const staffOfA = await addStaff(libraryA.tokens.accessToken, 'STAFF');
 
-    const listB = await http().get('/api/staff').set(bearer(libraryB.tokens.accessToken)).expect(200);
+    const listB = await http()
+      .get('/api/staff')
+      .set(bearer(libraryB.tokens.accessToken))
+      .expect(200);
     const idsB = (listB.body as StaffMember[]).map((m) => m.id);
     expect(idsB).toEqual([libraryB.user.id]);
     expect(idsB).not.toContain(staffOfA.member.id);

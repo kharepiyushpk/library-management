@@ -1,0 +1,45 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { Button } from '@/components/ui/button';
+import { checkInAction, checkOutAction, type CheckResult } from './actions';
+
+/** Check in / check out at the desk, with what to tell the student (fee due) right after. */
+export function CheckButton({
+  studentId,
+  name,
+  inside,
+  size = 'sm',
+}: {
+  studentId: string;
+  name: string;
+  inside: boolean;
+  size?: 'sm' | 'md';
+}) {
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<CheckResult | null>(null);
+  const run = () =>
+    start(async () => {
+      setResult(
+        inside ? await checkOutAction(studentId, name) : await checkInAction(studentId, name),
+      );
+    });
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        size={size}
+        variant={inside ? 'secondary' : 'primary'}
+        disabled={pending}
+        onClick={run}
+      >
+        {pending ? 'Saving…' : inside ? 'Check out' : 'Check in'}
+      </Button>
+      <p role="status" aria-live="polite" className="max-w-56 text-right text-xs">
+        {result?.error && <span className="text-red-600">{result.error}</span>}
+        {result?.success && <span className="text-emerald-700">{result.success}</span>}
+        {result?.warning && <span className="block text-amber-700">{result.warning}</span>}
+      </p>
+    </div>
+  );
+}

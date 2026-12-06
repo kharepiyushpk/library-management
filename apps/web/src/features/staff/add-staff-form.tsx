@@ -1,11 +1,23 @@
 'use client';
 
 import { useActionState } from 'react';
-import type { BranchSummary, Role } from '@libms/shared';
+import { createStaffSchema, type BranchSummary, type Role } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField, TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { createStaffAction } from './actions';
+
+/** Branch ticks repeat the name "branchIds"; they count only when the form shows branches. */
+const staffChecks = {
+  toInput: (values: Record<string, string>, form?: HTMLFormElement) => {
+    const data = form ? new FormData(form) : null;
+    return {
+      ...values,
+      branchIds: data?.has('$branches') ? data.getAll('branchIds').map(String) : undefined,
+    };
+  },
+};
 
 export function AddStaffForm({
   actorRole,
@@ -16,9 +28,18 @@ export function AddStaffForm({
 }) {
   const [state, action, pending] = useActionState(createStaffAction, {});
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(
+    createStaffSchema,
+    staffChecks,
+  );
+  const e = errorsFor(state.fieldErrors);
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-2">
+    <form
+      action={action}
+      {...formProps}
+      onSubmit={validateSubmit}
+      className="grid gap-4 sm:grid-cols-2"
+    >
       <div className="sm:col-span-2">
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.success && <Alert kind="success">{state.success}</Alert>}

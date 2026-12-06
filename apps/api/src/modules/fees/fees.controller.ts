@@ -29,6 +29,7 @@ import {
 import type { z } from 'zod';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { idParam } from '../../common/utils/ids.js';
+import { MessagingService } from '../messaging/messaging.service.js';
 import { FeesService } from './fees.service.js';
 
 /**
@@ -38,7 +39,10 @@ import { FeesService } from './fees.service.js';
 @Controller()
 @Roles('OWNER', 'MANAGER', 'STAFF')
 export class FeesController {
-  constructor(private readonly fees: FeesService) {}
+  constructor(
+    private readonly fees: FeesService,
+    private readonly messaging: MessagingService,
+  ) {}
 
   @Get('students/:id/fees')
   studentFees(
@@ -57,13 +61,16 @@ export class FeesController {
   }
 
   @Post('invoices/:id/payments')
-  recordPayment(
+  async recordPayment(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idParam }) id: string,
     @Body({ schema: recordPaymentSchema })
     body: z.output<typeof recordPaymentSchema>,
   ): Promise<Payment> {
-    return this.fees.recordPayment(user, id, body);
+    const payment = await this.fees.recordPayment(user, id, body);
+    // The receipt on WhatsApp (if turned on); queued after the payment is saved, never failing it.
+    await this.messaging.receipt(user, payment.id);
+    return payment;
   }
 
   @Post('invoices/:id/discount')

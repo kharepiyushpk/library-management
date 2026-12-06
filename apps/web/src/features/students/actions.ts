@@ -84,6 +84,7 @@ export async function updateStudentAction(
   const values = formValues(formData);
   const body: Record<string, unknown> = {};
   for (const field of STUDENT_FIELDS) body[field] = values[field] ?? '';
+  body.messagesOff = values.messagesOff ?? 'false';
   const parsed = updateStudentSchema.safeParse(body);
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
   try {

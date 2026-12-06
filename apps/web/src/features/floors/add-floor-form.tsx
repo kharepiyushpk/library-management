@@ -1,11 +1,12 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { MAX_FLOOR_COLS, MAX_FLOOR_ROWS } from '@libms/shared';
+import { MAX_FLOOR_COLS, MAX_FLOOR_ROWS, createFloorSchema } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SelectField, TextField } from '@/components/ui/field';
+import { useFormValidation } from '@/lib/use-form-validation';
 import { createFloorAction } from './actions';
 
 /** Adds a floor and fills its grid with numbered seats (the seat-grid generator). */
@@ -18,7 +19,8 @@ export function AddFloorForm({
 }) {
   const [state, action, pending] = useActionState(createFloorAction.bind(null, branchId), {});
   const v = state.values ?? {};
-  const e = state.fieldErrors ?? {};
+  const { formProps, validateSubmit, errorsFor } = useFormValidation(createFloorSchema);
+  const e = errorsFor(state.fieldErrors);
   const [rows, setRows] = useState(v.rows ?? '5');
   const [cols, setCols] = useState(v.cols ?? '10');
   const [prefix, setPrefix] = useState(v.seatPrefix ?? '');
@@ -27,7 +29,12 @@ export function AddFloorForm({
   const first = Number(start) || 1;
 
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-3">
+    <form
+      action={action}
+      {...formProps}
+      onSubmit={validateSubmit}
+      className="grid gap-4 sm:grid-cols-3"
+    >
       <div className="sm:col-span-3">
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.success && <Alert kind="success">{state.success}</Alert>}

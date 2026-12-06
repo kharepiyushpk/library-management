@@ -10,7 +10,9 @@ export function uniqueEmail(prefix = 'user'): string {
 
 /** A random valid Indian mobile number (10 digits, starts with 9). */
 export function uniquePhone(): string {
-  return `9${Math.floor(Math.random() * 1e9).toString().padStart(9, '0')}`;
+  return `9${Math.floor(Math.random() * 1e9)
+    .toString()
+    .padStart(9, '0')}`;
 }
 
 export const PASSWORD = 'Secret@1234';
@@ -43,10 +45,17 @@ export async function addStaffLogin(
     .post('/api/auth/login')
     .send({ identifier: email, password: PASSWORD })
     .expect(200);
-  return { member: created.body as StaffMember, token: (login.body as AuthResponse).tokens.accessToken };
+  return {
+    member: created.body as StaffMember,
+    token: (login.body as AuthResponse).tokens.accessToken,
+  };
 }
 
-export async function createBranch(app: INestApplication, ownerToken: string, name = 'Main Branch') {
+export async function createBranch(
+  app: INestApplication,
+  ownerToken: string,
+  name = 'Main Branch',
+) {
   const res = await request(app.getHttpServer())
     .post('/api/branches')
     .set(bearer(ownerToken))

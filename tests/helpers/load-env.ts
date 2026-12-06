@@ -9,3 +9,6 @@ process.env.AUTH_RATE_LIMIT = '10000';
 
 // Uploaded files stay in memory during tests.
 process.env.STORAGE_DRIVER = 'memory';
+
+// WhatsApp messages are kept in memory; the queue runs on the test database.
+process.env.MESSAGING_DRIVER = 'memory';
