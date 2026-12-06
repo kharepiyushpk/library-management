@@ -1,0 +1,44 @@
+# Render Blueprint: the web app and the API as two free Docker web services.
+# Database: Neon (free PostgreSQL) — paste its connection string as DATABASE_URL.
+# Guide: docs/deployment/render.md
+envVarGroups:
+  - name: libms-shared
+    envVars:
+      # Lets the web server pass each user's IP to the API for rate limiting. Same value on both.
+      - key: INTERNAL_API_KEY
+        generateValue: true
+
+services:
+  - type: web
+    name: libms-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - fromGroup: libms-shared
+      - key: DATABASE_URL
+        sync: false # Neon connection string (direct, not pooled), entered on first deploy
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_ORIGIN
+        sync: false # the web service URL, e.g. https://libms-web.onrender.com
+      - key: TRUST_PROXY
+        value: "0"
+      - key: AUTH_RATE_LIMIT
+        value: "10"
+
+  - type: web
+    name: libms-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - fromGroup: libms-shared
+      - key: API_URL
+        sync: false # the API service URL, e.g. https://libms-api.onrender.com (no /api)

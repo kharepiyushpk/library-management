@@ -13,7 +13,7 @@ Multi-tenant software for self-study libraries (reading rooms): seats, shifts, s
 | --- | --- | --- |
 | 0 — Foundation | Monorepo, database, health check, CI | Done |
 | 1 — Auth and tenancy | Signup, login, tokens, staff logins, roles, tenant isolation | Done |
-| Deploy prep | Dockerfiles, Northflank guide, per-user rate limit behind the web server | Done |
+| Deploy prep | Dockerfiles, Render Blueprint + Neon guide, per-user rate limit behind the web server | Done |
 | 2 — Library setup | Branches, floors, seats, shifts, plans | Next |
 
 ## Folder structure
@@ -43,7 +43,8 @@ packages/
 tests/
   helpers/                  test app, fixtures, env loading
   sprint-00/, sprint-01/    tests per sprint (*.unit.test.ts, *.e2e.test.ts)
-docs/deployment/            deployment guides (northflank.md)
+docs/deployment/            deployment guides (render.md, northflank.md)
+render.yaml                 Render Blueprint (web + api services)
 .github/workflows/ci.yml    CI on every push (checks + Docker image builds)
 ```
 
@@ -98,13 +99,16 @@ Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per 
 - Every API route needs a signed-in user unless marked `@Public()`. Every query filters by the user's `libraryId`, so libraries never see each other's data (covered by e2e tests).
 - OTP login is planned for Sprint 9.
 
-## Deployment (Northflank)
+## Deployment (Render + Neon)
 
-Step-by-step guide: [docs/deployment/northflank.md](docs/deployment/northflank.md). In short:
+Step-by-step guide: [docs/deployment/render.md](docs/deployment/render.md). In short:
 
-- `libms-api` service from `apps/api/Dockerfile` (port 4000, private) — runs `prisma migrate deploy` on start.
-- `libms-web` service from `apps/web/Dockerfile` (port 3000, public HTTPS), `API_URL` = API's private address.
-- PostgreSQL addon (or Neon) as `DATABASE_URL`; same `INTERNAL_API_KEY` on both services.
+- `render.yaml` (Blueprint) creates two free Docker web services in Singapore: `libms-api` (`apps/api/Dockerfile`, runs `prisma migrate deploy` on start) and `libms-web` (`apps/web/Dockerfile`).
+- Database: Neon free PostgreSQL; its direct (not pooled) connection string goes in `DATABASE_URL`.
+- Render generates `JWT_SECRET` and the shared `INTERNAL_API_KEY`; you enter `DATABASE_URL`, `WEB_ORIGIN` and `API_URL`.
+- Free services sleep after 15 minutes idle (first request then takes about a minute).
+
+Northflank was tried first but its signup was refused; its guide stays in [docs/deployment/northflank.md](docs/deployment/northflank.md).
 
 Build and run the images locally:
 
