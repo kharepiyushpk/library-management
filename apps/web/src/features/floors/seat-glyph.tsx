@@ -28,7 +28,13 @@ export function SeatPatterns() {
   return (
     <svg width="0" height="0" className="absolute" aria-hidden>
       <defs>
-        <pattern id={REPAIR_PATTERN_ID} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <pattern
+          id={REPAIR_PATTERN_ID}
+          width="8"
+          height="8"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
           <rect width="8" height="8" className="fill-zinc-200 dark:fill-zinc-700" />
           <rect width="4" height="8" className="fill-amber-300 dark:fill-amber-600" />
         </pattern>
@@ -71,7 +77,13 @@ export function SeatGlyph({
         className={DESK[tone]}
         fill={tone === 'repair' ? `url(#${REPAIR_PATTERN_ID})` : undefined}
       />
-      <rect x={deskX} y="35" width={deskWidth} height="3" className="fill-black/15 dark:fill-black/40" />
+      <rect
+        x={deskX}
+        y="35"
+        width={deskWidth}
+        height="3"
+        className="fill-black/15 dark:fill-black/40"
+      />
       <text
         x="32"
         y={cabin ? 27 : 26}
@@ -83,17 +95,44 @@ export function SeatGlyph({
 
       {/* Cabin: back wall and side panels. */}
       {cabin && (
-        <path d="M2.5 50 V2.5 H61.5 V50" className="fill-none stroke-zinc-600 dark:stroke-zinc-300" strokeWidth="4" strokeLinejoin="round" />
+        <path
+          d="M2.5 50 V2.5 H61.5 V50"
+          className="fill-none stroke-zinc-600 dark:stroke-zinc-300"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
       )}
 
       {/* Chair from above: seat, then the backrest behind it. */}
-      <rect x="21" y="42" width="22" height="17" rx="5" className="fill-zinc-500 dark:fill-zinc-400" />
-      <rect x="19" y="61" width="26" height="7" rx="3.5" className="fill-zinc-700 dark:fill-zinc-300" />
+      <rect
+        x="21"
+        y="42"
+        width="22"
+        height="17"
+        rx="5"
+        className="fill-zinc-500 dark:fill-zinc-400"
+      />
+      <rect
+        x="19"
+        y="61"
+        width="26"
+        height="7"
+        rx="3.5"
+        className="fill-zinc-700 dark:fill-zinc-300"
+      />
 
       {/* Locker: small cabinet with a keyhole, right of the chair. */}
       {seat.hasLocker && (
         <g>
-          <rect x="49" y="47" width="12" height="16" rx="1.5" className="fill-emerald-500 stroke-emerald-800" strokeWidth="1" />
+          <rect
+            x="49"
+            y="47"
+            width="12"
+            height="16"
+            rx="1.5"
+            className="fill-emerald-500 stroke-emerald-800"
+            strokeWidth="1"
+          />
           <circle cx="55" cy="54" r="1.6" className="fill-emerald-950" />
           <rect x="54.4" y="54" width="1.2" height="4" className="fill-emerald-950" />
         </g>

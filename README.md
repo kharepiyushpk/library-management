@@ -16,7 +16,8 @@ Multi-tenant software for self-study libraries (reading rooms): seats, shifts, s
 | Deploy prep | Dockerfiles, Render Blueprint + Neon guide, per-user rate limit behind the web server | Done |
 | 2 — Library setup | Branches, floors with seat maps, shifts, plans, holidays, setup wizard, staff branches | Done |
 | 3 — Students and seat allotment | Admission with photo/ID, student list, live seat map, booking with database clash check, seat change/swap, expiry | Done |
-| 4 — Fees and payments | Fee collection, receipts, dues | Next |
+| 4 — Fees and payments | Invoices from plans, part payments (cash/UPI/card/bank), discounts with a manager limit, late fee, printable receipt, dues lists, activity log | Done |
+| 5 — Reminders, attendance, dashboard | Scheduler and queue, WhatsApp/SMS fee and expiry reminders, manual check-in/out, owner dashboard | Next |
 
 ## Folder structure
 
@@ -36,8 +37,8 @@ apps/
   web/                      Next.js 16 app (port 3000)
     Dockerfile              production image (Next.js standalone server)
     src/
-      app/                  routes: /, /login, /signup, /dashboard/... (students, seat-map, branches, setup, staff),
-                            /files/students/:id/:kind (private photo / ID proof proxy)
+      app/                  routes: /, /login, /signup, /dashboard/... (students, seat-map, fees, activity, branches, setup, staff),
+                            /receipts/:paymentId (printable receipt), /files/students/:id/:kind (private photo / ID proof proxy)
       components/ui|layout  reusable UI pieces
       features/<feature>/   forms and server actions per feature
       lib/                  API client, session cookies, data loaders, role checks
@@ -78,7 +79,7 @@ cd apps/api && PORT=4100 WEB_ORIGIN=http://localhost:3100 pnpm dev
 cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 ```
 
-## API (Sprints 1–3)
+## API (Sprints 1–4)
 
 | Method | Path | Who | What |
 | --- | --- | --- | --- |
@@ -118,6 +119,15 @@ cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 | POST | /api/bookings/:id/change-seat, /swap, /end | staff roles | move from a date, swap with another booking, end early |
 | POST | /api/bookings/:id/cancel | owner, manager | void a booking (frees its dates) |
 | GET | /api/branches/:id/occupancy | staff roles | seat states for a shift on a day, or free over a plan's whole period |
+| GET | /api/students/:id/fees | staff roles | invoices with lines and payments, amount due, next due date, bookings without an invoice |
+| POST | /api/bookings/:id/invoice | staff roles | raise the invoice for a booking that has none (e.g. after a void) |
+| POST | /api/invoices/:id/payments | staff roles | record a payment (part payments allowed; never more than is due; date not in the future) |
+| POST | /api/invoices/:id/discount, /late-fee | owner, manager | add a discount / waiver (managers up to the owner's limit per invoice) or a late fee, with a reason |
+| POST | /api/invoices/:id/void, /api/payments/:id/void | owner | void an unpaid invoice / a payment (kept, marked void, with a reason) |
+| GET | /api/payments/:id/receipt | staff roles | receipt data (library, branch, student, invoice, payment) |
+| GET | /api/payments, /api/dues | staff roles | collection with totals by mode (staff: today only) · dues by bucket (overdue, today, 7 days, all) |
+| GET, PATCH | /api/fees/settings | owner, manager · owner | manager discount limit |
+| GET | /api/activity | owner, manager | money activity log (managers: their branches) |
 
 "Manager" above means a manager assigned to that branch. Money is stored in paise (₹1 = 100) as whole numbers.
 
@@ -145,6 +155,15 @@ Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per 
 - **Seat change and swap** split a booking: the old one ends the day before, a continuation runs on the new seat (a move on the first day just changes the seat).
 - **Seat map** (`/dashboard/seat-map`): per shift and day, green free, red booked, orange ending soon; a taken seat opens its student.
 - **Files**: `STORAGE_DRIVER=local` (folder `apps/api/uploads`, development), `s3` (Cloudflare R2 or any S3-compatible bucket, production) or `memory` (tests). Files are private and served only through the API.
+
+## Fees and payments (Sprint 4)
+
+- **Invoices** are raised by booking a seat: plan price, plus admission fee and security deposit the first time, plus locker fee for a seat with a locker. Due on the booking's start date. Numbers run per library (`INV-0001`, receipts `R-0001`) from counters on the library row, taken inside the same transaction.
+- **Payments**: cash, UPI, card, bank, other; part payments; the API refuses paying more than is due, and PostgreSQL check constraints (`paid ≤ total`) stop races. Nothing is deleted: invoices and payments are voided with a reason (owner only). Cancelling a booking or marking a student as left voids their unpaid invoices.
+- **Discounts** are negative invoice lines with a reason; the owner sets the most a manager may discount per invoice (`/dashboard/fees`, 0 = owner only); staff can't. Late fees are positive lines.
+- **State** is worked out, not stored: paid, part paid, unpaid, overdue (`paymentState` in `packages/shared`).
+- **Pages**: Fees card on the student profile; `/dashboard/fees` (dues tabs: overdue, today, next 7 days, all; collection with totals by mode — staff see today only); `/receipts/:id` (print / save as PDF from the browser, send on WhatsApp); `/dashboard/activity` (who did which money action). The student list has a "Fees due" column and filter.
+- Not yet: GST split on receipts, refunds of a security deposit (void the payment for now), online payment links.
 
 ## Deployment (Render + Neon)
 

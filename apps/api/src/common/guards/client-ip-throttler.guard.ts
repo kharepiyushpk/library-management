@@ -22,14 +22,23 @@ export class ClientIpThrottlerGuard extends ThrottlerGuard {
   @Inject(ConfigService) private readonly config!: ConfigService<Env, true>;
 
   protected override getTracker(req: Record<string, any>): Promise<string> {
-    return Promise.resolve(trackerFor(req as TrackedRequest, this.config.get('INTERNAL_API_KEY', { infer: true })));
+    return Promise.resolve(
+      trackerFor(
+        req as TrackedRequest,
+        this.config.get('INTERNAL_API_KEY', { infer: true }),
+      ),
+    );
   }
 }
 
-export function trackerFor(req: TrackedRequest, internalKey: string | undefined): string {
+export function trackerFor(
+  req: TrackedRequest,
+  internalKey: string | undefined,
+): string {
   const clientIp = single(req.headers[CLIENT_IP_HEADER]);
   const key = single(req.headers[INTERNAL_KEY_HEADER]);
-  if (internalKey && clientIp && key && safeEqual(key, internalKey)) return clientIp;
+  if (internalKey && clientIp && key && safeEqual(key, internalKey))
+    return clientIp;
   return req.ip ?? 'unknown';
 }
 

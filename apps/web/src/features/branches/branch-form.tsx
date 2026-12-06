@@ -16,7 +16,8 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
   );
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
-  const value = (name: keyof Branch) => v[name] ?? (branch?.[name] as string | null | undefined) ?? '';
+  const value = (name: keyof Branch) =>
+    v[name] ?? (branch?.[name] as string | null | undefined) ?? '';
   const [open24Hours, setOpen24Hours] = useState(branch?.open24Hours ?? false);
 
   return (
@@ -26,10 +27,27 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.success && <Alert kind="success">{state.success}</Alert>}
       </div>
-      <TextField label="Branch name" name="name" defaultValue={value('name')} errors={e.name} required />
-      <TextField label="Contact number" name="phone" type="tel" defaultValue={value('phone')} errors={e.phone} />
+      <TextField
+        label="Branch name"
+        name="name"
+        defaultValue={value('name')}
+        errors={e.name}
+        required
+      />
+      <TextField
+        label="Contact number"
+        name="phone"
+        type="tel"
+        defaultValue={value('phone')}
+        errors={e.phone}
+      />
       <div className="sm:col-span-2">
-        <TextField label="Address" name="address" defaultValue={value('address')} errors={e.address} />
+        <TextField
+          label="Address"
+          name="address"
+          defaultValue={value('address')}
+          errors={e.address}
+        />
       </div>
       <TextField label="City" name="city" defaultValue={value('city')} errors={e.city} />
       <TextField
@@ -40,7 +58,13 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
         defaultValue={value('pincode')}
         errors={e.pincode}
       />
-      <TextField label="Email" name="email" type="email" defaultValue={value('email')} errors={e.email} />
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        defaultValue={value('email')}
+        errors={e.email}
+      />
       <TextField
         label="GSTIN (optional)"
         name="gstin"
@@ -58,7 +82,13 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
         />
         {!open24Hours && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Opens at" name="openTime" type="time" defaultValue={value('openTime')} errors={e.openTime} />
+            <TextField
+              label="Opens at"
+              name="openTime"
+              type="time"
+              defaultValue={value('openTime')}
+              errors={e.openTime}
+            />
             <TextField
               label="Closes at"
               name="closeTime"
@@ -80,7 +110,13 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
       </div>
       <div className="sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : branch ? 'Save changes' : next ? 'Create branch and continue' : 'Create branch'}
+          {pending
+            ? 'Saving…'
+            : branch
+              ? 'Save changes'
+              : next
+                ? 'Create branch and continue'
+                : 'Create branch'}
         </Button>
       </div>
     </form>

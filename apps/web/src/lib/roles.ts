@@ -1,6 +1,11 @@
 import type { Role } from '@libms/shared';
 
-export const ROLE_LABEL = { OWNER: 'Owner', MANAGER: 'Manager', STAFF: 'Staff', STUDENT: 'Student' } as const;
+export const ROLE_LABEL = {
+  OWNER: 'Owner',
+  MANAGER: 'Manager',
+  STAFF: 'Staff',
+  STUDENT: 'Student',
+} as const;
 
 /** Mirrors the API's roles matrix, to hide buttons the user could not use anyway. */
 export const can = {
@@ -9,4 +14,7 @@ export const can = {
   editLayout: (role: Role) => role === 'OWNER' || role === 'MANAGER',
   cancelBookings: (role: Role) => role === 'OWNER' || role === 'MANAGER',
   deleteStudents: (role: Role) => role === 'OWNER',
+  adjustFees: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+  voidMoney: (role: Role) => role === 'OWNER',
+  viewActivity: (role: Role) => role === 'OWNER' || role === 'MANAGER',
 };

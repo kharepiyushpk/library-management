@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { AssignableStaffRole, AuthUser, StaffMember } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -57,7 +62,12 @@ export class StaffService {
           phone: data.phone ?? null,
           role: data.role,
           passwordHash: await this.passwords.hash(data.password),
-          branches: { create: branchIds.map((branchId) => ({ branchId, libraryId: actor.libraryId })) },
+          branches: {
+            create: branchIds.map((branchId) => ({
+              branchId,
+              libraryId: actor.libraryId,
+            })),
+          },
         },
         include: WITH_BRANCHES,
       });
@@ -67,15 +77,27 @@ export class StaffService {
     }
   }
 
-  async update(actor: AuthUser, id: string, data: UpdateStaffData): Promise<StaffMember> {
+  async update(
+    actor: AuthUser,
+    id: string,
+    data: UpdateStaffData,
+  ): Promise<StaffMember> {
     const target = await this.findManageable(actor, id);
     if (data.role) this.assertCanAssign(actor, data.role);
-    const user = await this.prisma.user.update({ where: { id: target.id }, data, include: WITH_BRANCHES });
+    const user = await this.prisma.user.update({
+      where: { id: target.id },
+      data,
+      include: WITH_BRANCHES,
+    });
     if (data.isActive === false) await this.tokens.revokeAll(target.id);
     return toStaffMember(user);
   }
 
-  async resetPassword(actor: AuthUser, id: string, newPassword: string): Promise<void> {
+  async resetPassword(
+    actor: AuthUser,
+    id: string,
+    newPassword: string,
+  ): Promise<void> {
     const target = await this.findManageable(actor, id);
     await this.prisma.user.update({
       where: { id: target.id },
@@ -85,15 +107,26 @@ export class StaffService {
   }
 
   /** Owner only: replaces the branches a manager or staff member works at. */
-  async setBranches(actor: AuthUser, id: string, branchIds: string[]): Promise<StaffMember> {
+  async setBranches(
+    actor: AuthUser,
+    id: string,
+    branchIds: string[],
+  ): Promise<StaffMember> {
     const target = await this.findManageable(actor, id);
     await this.assertBranchesOfLibrary(actor, branchIds);
     const user = await this.prisma.$transaction(async (tx) => {
       await tx.userBranch.deleteMany({ where: { userId: target.id } });
       await tx.userBranch.createMany({
-        data: branchIds.map((branchId) => ({ userId: target.id, branchId, libraryId: actor.libraryId })),
+        data: branchIds.map((branchId) => ({
+          userId: target.id,
+          branchId,
+          libraryId: actor.libraryId,
+        })),
       });
-      return tx.user.findUniqueOrThrow({ where: { id: target.id }, include: WITH_BRANCHES });
+      return tx.user.findUniqueOrThrow({
+        where: { id: target.id },
+        include: WITH_BRANCHES,
+      });
     });
     return toStaffMember(user);
   }
@@ -102,12 +135,18 @@ export class StaffService {
    * Branches for a new login. Given: they must be the library's, and a manager can only give their own.
    * Left out: a manager's own branches, or the owner's only branch when the library has exactly one.
    */
-  private async branchesForNewLogin(actor: AuthUser, requested?: string[]): Promise<string[]> {
+  private async branchesForNewLogin(
+    actor: AuthUser,
+    requested?: string[],
+  ): Promise<string[]> {
     const ownBranches =
       actor.role === 'MANAGER'
-        ? (await this.prisma.userBranch.findMany({ where: { userId: actor.id }, select: { branchId: true } })).map(
-            (link) => link.branchId,
-          )
+        ? (
+            await this.prisma.userBranch.findMany({
+              where: { userId: actor.id },
+              select: { branchId: true },
+            })
+          ).map((link) => link.branchId)
         : null;
 
     if (requested === undefined) {
@@ -123,15 +162,23 @@ export class StaffService {
     const ids = [...new Set(requested)];
     await this.assertBranchesOfLibrary(actor, ids);
     if (ownBranches && ids.some((id) => !ownBranches.includes(id))) {
-      throw new ForbiddenException('Managers can only add logins to their own branches');
+      throw new ForbiddenException(
+        'Managers can only add logins to their own branches',
+      );
     }
     return ids;
   }
 
-  private async assertBranchesOfLibrary(actor: AuthUser, branchIds: string[]): Promise<void> {
+  private async assertBranchesOfLibrary(
+    actor: AuthUser,
+    branchIds: string[],
+  ): Promise<void> {
     if (branchIds.length === 0) return;
-    const found = await this.prisma.branch.count({ where: { id: { in: branchIds }, libraryId: actor.libraryId } });
-    if (found !== branchIds.length) throw new BadRequestException('Unknown branch');
+    const found = await this.prisma.branch.count({
+      where: { id: { in: branchIds }, libraryId: actor.libraryId },
+    });
+    if (found !== branchIds.length)
+      throw new BadRequestException('Unknown branch');
   }
 
   /** A staff user of the actor's library that the actor is allowed to manage, or 404/403. */
@@ -141,9 +188,12 @@ export class StaffService {
     });
     if (!target) throw new NotFoundException('Staff member not found');
     if (target.id === actor.id) {
-      throw new ForbiddenException('Use your account settings to change your own login');
+      throw new ForbiddenException(
+        'Use your account settings to change your own login',
+      );
     }
-    if (target.role === 'OWNER') throw new ForbiddenException('The owner login cannot be changed here');
+    if (target.role === 'OWNER')
+      throw new ForbiddenException('The owner login cannot be changed here');
     if (actor.role === 'MANAGER' && target.role !== 'STAFF') {
       throw new ForbiddenException('Managers can only manage staff logins');
     }

@@ -1,4 +1,7 @@
-import { StandardSchemaValidationPipe, type INestApplication } from '@nestjs/common';
+import {
+  StandardSchemaValidationPipe,
+  type INestApplication,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Env } from './config/env.js';
@@ -13,6 +16,9 @@ export function configureApp(app: INestApplication): void {
   }
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new StandardSchemaValidationPipe({ transform: true }));
-  app.enableCors({ origin: config.get('WEB_ORIGIN', { infer: true }), credentials: true });
+  app.enableCors({
+    origin: config.get('WEB_ORIGIN', { infer: true }),
+    credentials: true,
+  });
   app.enableShutdownHooks();
 }

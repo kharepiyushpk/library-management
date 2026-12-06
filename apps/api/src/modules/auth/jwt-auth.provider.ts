@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { AuthenticationRegistry, JwtBearerProvider, type JwtClaims } from '@nestjs/authentication';
+import {
+  AuthenticationRegistry,
+  JwtBearerProvider,
+  type JwtClaims,
+} from '@nestjs/authentication';
 import type { AuthUser } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import { toAuthUser } from './user-mapper.js';

@@ -85,7 +85,10 @@ export function AdmissionForm({
     <form
       action={action}
       onSubmit={() => {
-        chosen.current = { photo: photo.current?.files?.[0], 'id-proof': idProof.current?.files?.[0] };
+        chosen.current = {
+          photo: photo.current?.files?.[0],
+          'id-proof': idProof.current?.files?.[0],
+        };
       }}
       className="flex flex-col gap-6"
     >

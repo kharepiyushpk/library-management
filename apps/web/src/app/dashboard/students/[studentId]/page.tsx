@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ID_PROOF_LABEL, formatDate, todayInIndia } from '@libms/shared';
 import { Card } from '@/components/ui/card';
+import { FeesPanel } from '@/features/fees/fees-panel';
 import { BookingsPanel } from '@/features/students/bookings-panel';
 import { StudentBadge } from '@/features/students/student-badges';
 import { StudentEditForm } from '@/features/students/student-edit-form';
@@ -10,6 +11,7 @@ import { StudentStatusActions } from '@/features/students/student-status';
 import { can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
 import { getPlans } from '@/lib/setup-data';
+import { getStudentFees } from '@/lib/fee-data';
 import { getStudent } from '@/lib/student-data';
 
 export const metadata: Metadata = { title: 'Student · Library Management' };
@@ -20,7 +22,8 @@ export default async function StudentPage({
   const { studentId } = await params;
   const { user } = await requireSession();
   const student = await getStudent(studentId);
-  const plans = await getPlans(student.branchId);
+  const [plans, fees] = await Promise.all([getPlans(student.branchId), getStudentFees(studentId)]);
+  const today = todayInIndia();
   const booking = student.currentBooking;
 
   const facts: [string, string | null][] = [
@@ -69,8 +72,18 @@ export default async function StudentPage({
         <BookingsPanel
           student={student}
           plans={plans}
-          today={todayInIndia()}
+          today={today}
           canCancel={can.cancelBookings(user.role)}
+        />
+      </Card>
+
+      <Card title="Fees">
+        <FeesPanel
+          fees={fees}
+          bookings={student.bookings}
+          today={today}
+          canAdjust={can.adjustFees(user.role)}
+          canVoid={can.voidMoney(user.role)}
         />
       </Card>
 

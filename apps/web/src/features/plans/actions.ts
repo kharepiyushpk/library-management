@@ -57,7 +57,11 @@ export async function createPlanAction(
   }
 
   try {
-    await apiFetch(`/branches/${branchId}/plans`, { method: 'POST', token: await getAccessToken(), body: parsed.data });
+    await apiFetch(`/branches/${branchId}/plans`, {
+      method: 'POST',
+      token: await getAccessToken(),
+      body: parsed.data,
+    });
   } catch (error) {
     return { error: apiErrorMessage(error), values };
   }
@@ -65,11 +69,19 @@ export async function createPlanAction(
   return { success: `${parsed.data.name} added.` };
 }
 
-export async function updatePlanPriceAction(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
+export async function updatePlanPriceAction(
+  id: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const paise = rupeesToPaise(String(formData.get('price') ?? ''));
   if (paise === null) return { error: 'Enter an amount like 800' };
   try {
-    await apiFetch(`/plans/${id}`, { method: 'PATCH', token: await getAccessToken(), body: { pricePaise: paise } });
+    await apiFetch(`/plans/${id}`, {
+      method: 'PATCH',
+      token: await getAccessToken(),
+      body: { pricePaise: paise },
+    });
   } catch (error) {
     return { error: apiErrorMessage(error) };
   }
@@ -77,9 +89,16 @@ export async function updatePlanPriceAction(id: string, _prev: FormState, formDa
   return { success: 'Saved' };
 }
 
-export async function setPlanActiveAction(id: string, isActive: boolean): Promise<{ error?: string }> {
+export async function setPlanActiveAction(
+  id: string,
+  isActive: boolean,
+): Promise<{ error?: string }> {
   try {
-    await apiFetch(`/plans/${id}`, { method: 'PATCH', token: await getAccessToken(), body: { isActive } });
+    await apiFetch(`/plans/${id}`, {
+      method: 'PATCH',
+      token: await getAccessToken(),
+      body: { isActive },
+    });
   } catch (error) {
     return { error: apiErrorMessage(error) };
   }

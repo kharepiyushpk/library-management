@@ -17,7 +17,9 @@ function hours(open: string | null, close: string | null, open24Hours: boolean):
   return `${formatTime12h(parseTime(open)!)} – ${formatTime12h(parseTime(close)!)}`;
 }
 
-export default async function BranchDetailsPage({ params }: PageProps<'/dashboard/branches/[branchId]'>) {
+export default async function BranchDetailsPage({
+  params,
+}: PageProps<'/dashboard/branches/[branchId]'>) {
   const { branchId } = await params;
   const { user } = await requireSession();
   const [branch, holidays] = await Promise.all([getBranch(branchId), getHolidays(branchId)]);
@@ -33,7 +35,9 @@ export default async function BranchDetailsPage({ params }: PageProps<'/dashboar
         <Card title="Branch details">
           <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm">
             <dt className="text-zinc-500">Address</dt>
-            <dd>{[branch.address, branch.city, branch.pincode].filter(Boolean).join(', ') || '—'}</dd>
+            <dd>
+              {[branch.address, branch.city, branch.pincode].filter(Boolean).join(', ') || '—'}
+            </dd>
             <dt className="text-zinc-500">Contact</dt>
             <dd>{[branch.phone, branch.email].filter(Boolean).join(' · ') || '—'}</dd>
             <dt className="text-zinc-500">Timings</dt>

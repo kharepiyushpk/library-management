@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import {
   createBranchSchema,
@@ -29,13 +39,17 @@ export class BranchesController {
   @Roles('OWNER')
   create(
     @CurrentUser() user: AuthUser,
-    @Body({ schema: createBranchSchema }) body: z.output<typeof createBranchSchema>,
+    @Body({ schema: createBranchSchema })
+    body: z.output<typeof createBranchSchema>,
   ): Promise<Branch> {
     return this.branches.create(user, body);
   }
 
   @Get('branches/:id')
-  get(@CurrentUser() user: AuthUser, @Param('id', { schema: idParam }) id: string): Promise<BranchSummary> {
+  get(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParam }) id: string,
+  ): Promise<BranchSummary> {
     return this.branches.get(user, id);
   }
 
@@ -44,7 +58,8 @@ export class BranchesController {
   update(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idParam }) id: string,
-    @Body({ schema: updateBranchSchema }) body: z.output<typeof updateBranchSchema>,
+    @Body({ schema: updateBranchSchema })
+    body: z.output<typeof updateBranchSchema>,
   ): Promise<Branch> {
     return this.branches.update(user, id, body);
   }
@@ -61,7 +76,8 @@ export class BranchesController {
   addHoliday(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idParam }) id: string,
-    @Body({ schema: createHolidaySchema }) body: z.output<typeof createHolidaySchema>,
+    @Body({ schema: createHolidaySchema })
+    body: z.output<typeof createHolidaySchema>,
   ): Promise<Holiday> {
     return this.branches.addHoliday(user, id, body);
   }

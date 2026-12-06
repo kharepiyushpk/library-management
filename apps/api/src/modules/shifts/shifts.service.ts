@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { AuthUser, Shift } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import { rethrowUniqueViolation } from '../../common/utils/prisma-errors.js';
@@ -37,7 +41,11 @@ export class ShiftsService {
   }
 
   /** Adds one or more shifts at once (the setup wizard's presets), all or none. */
-  async create(actor: AuthUser, branchId: string, shifts: CreateShiftData[]): Promise<Shift[]> {
+  async create(
+    actor: AuthUser,
+    branchId: string,
+    shifts: CreateShiftData[],
+  ): Promise<Shift[]> {
     await this.access.require(actor, branchId, 'layout');
     try {
       const created = await this.prisma.$transaction(async (tx) => {
@@ -65,7 +73,11 @@ export class ShiftsService {
     }
   }
 
-  async update(actor: AuthUser, id: string, data: UpdateShiftData): Promise<Shift> {
+  async update(
+    actor: AuthUser,
+    id: string,
+    data: UpdateShiftData,
+  ): Promise<Shift> {
     await this.findShift(actor, id);
     try {
       const shift = await this.prisma.shift.update({
@@ -94,13 +106,17 @@ export class ShiftsService {
       );
     }
     if (await this.prisma.booking.count({ where: { shiftId: id }, take: 1 })) {
-      throw new ConflictException('Students have been booked in this shift. Switch it off instead of deleting it.');
+      throw new ConflictException(
+        'Students have been booked in this shift. Switch it off instead of deleting it.',
+      );
     }
     await this.prisma.shift.delete({ where: { id } });
   }
 
   private async findShift(actor: AuthUser, id: string): Promise<ShiftRow> {
-    const shift = await this.prisma.shift.findFirst({ where: { id, libraryId: actor.libraryId } });
+    const shift = await this.prisma.shift.findFirst({
+      where: { id, libraryId: actor.libraryId },
+    });
     if (!shift) throw new NotFoundException('Shift not found');
     await this.access.require(actor, shift.branchId, 'layout');
     return shift;

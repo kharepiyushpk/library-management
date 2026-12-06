@@ -4,7 +4,11 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { PasswordHasher, RefreshTokenError, TokenService } from '@nestjs/authentication';
+import {
+  PasswordHasher,
+  RefreshTokenError,
+  TokenService,
+} from '@nestjs/authentication';
 import {
   isEmailIdentifier,
   normalizeIndianPhone,
@@ -63,12 +67,18 @@ export class AuthService {
     const where = isEmailIdentifier(identifier)
       ? { email: identifier.trim().toLowerCase() }
       : { phone: normalizeIndianPhone(identifier) ?? '' };
-    const user = await this.prisma.user.findUnique({ where, include: { library: true } });
+    const user = await this.prisma.user.findUnique({
+      where,
+      include: { library: true },
+    });
 
     // verify() runs on a dummy hash when there is no user, so timing does not reveal who exists.
     const valid = await this.passwords.verify(password, user?.passwordHash);
     if (!user || !valid) throw new UnauthorizedException(WRONG_CREDENTIALS);
-    if (!user.isActive) throw new ForbiddenException('This login has been disabled by the library owner');
+    if (!user.isActive)
+      throw new ForbiddenException(
+        'This login has been disabled by the library owner',
+      );
     if (user.library.status === 'SUSPENDED') {
       throw new ForbiddenException('This library account is suspended');
     }
@@ -92,7 +102,9 @@ export class AuthService {
   }
 
   async me(user: AuthUser): Promise<MeResponse> {
-    const library = await this.prisma.library.findUnique({ where: { id: user.libraryId } });
+    const library = await this.prisma.library.findUnique({
+      where: { id: user.libraryId },
+    });
     if (!library) throw new NotFoundException('Library not found');
     return { user, library: toLibrarySummary(library) };
   }
@@ -104,8 +116,12 @@ export class AuthService {
     newPassword: string,
   ): Promise<AuthTokens> {
     const row = await this.prisma.user.findUnique({ where: { id: user.id } });
-    const valid = await this.passwords.verify(currentPassword, row?.passwordHash);
-    if (!row || !valid) throw new UnauthorizedException('Current password is wrong');
+    const valid = await this.passwords.verify(
+      currentPassword,
+      row?.passwordHash,
+    );
+    if (!row || !valid)
+      throw new UnauthorizedException('Current password is wrong');
 
     await this.prisma.user.update({
       where: { id: user.id },
@@ -115,9 +131,18 @@ export class AuthService {
     return this.tokens.issue(user.id, { method: 'password' });
   }
 
-  private async signIn(user: User & { library: Library }): Promise<AuthResponse> {
+  private async signIn(
+    user: User & { library: Library },
+  ): Promise<AuthResponse> {
     const tokens = await this.tokens.issue(user.id, { method: 'password' });
-    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-    return { user: toAuthUser(user), library: toLibrarySummary(user.library), tokens };
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
+    return {
+      user: toAuthUser(user),
+      library: toLibrarySummary(user.library),
+      tokens,
+    };
   }
 }

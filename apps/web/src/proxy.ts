@@ -43,11 +43,13 @@ export async function proxy(request: NextRequest) {
     ...cookieOptions,
     maxAge: accessMaxAge(tokens.expiresIn),
   });
-  response.cookies.set(REFRESH_COOKIE, tokens.refreshToken, { ...cookieOptions, maxAge: REFRESH_MAX_AGE });
+  response.cookies.set(REFRESH_COOKIE, tokens.refreshToken, {
+    ...cookieOptions,
+    maxAge: REFRESH_MAX_AGE,
+  });
   return response;
 }
 
-
 export const config = {
-  matcher: ['/dashboard/:path*', '/files/:path*', '/login', '/signup'],
+  matcher: ['/dashboard/:path*', '/files/:path*', '/receipts/:path*', '/login', '/signup'],
 };

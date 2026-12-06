@@ -25,7 +25,9 @@ import './authentication.types.js';
         },
         refreshToken: {
           ttl: config.get('REFRESH_TOKEN_TTL', { infer: true }) as Duration,
-          absoluteTtl: config.get('REFRESH_TOKEN_ABSOLUTE_TTL', { infer: true }) as Duration,
+          absoluteTtl: config.get('REFRESH_TOKEN_ABSOLUTE_TTL', {
+            infer: true,
+          }) as Duration,
         },
       }),
     }),

@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { StorageModule } from '@nestjs/storage';
 import { validateEnv, type Env } from './config/env.js';
 import { PrismaModule } from './database/prisma.module.js';
+import { ActivityModule } from './modules/activity/activity.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { BranchesModule } from './modules/branches/branches.module.js';
@@ -10,6 +11,7 @@ import { FloorsModule } from './modules/floors/floors.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { PlansModule } from './modules/plans/plans.module.js';
 import { ShiftsModule } from './modules/shifts/shifts.module.js';
+import { FeesModule } from './modules/fees/fees.module.js';
 import { createStorageOptions } from './modules/storage/storage.config.js';
 import { StudentsModule } from './modules/students/students.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
@@ -20,7 +22,8 @@ import { StaffModule } from './modules/staff/staff.module.js';
     PrismaModule,
     StorageModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) => createStorageOptions(config),
+      useFactory: (config: ConfigService<Env, true>) =>
+        createStorageOptions(config),
     }),
     AuthModule,
     HealthModule,
@@ -31,6 +34,8 @@ import { StaffModule } from './modules/staff/staff.module.js';
     PlansModule,
     BookingsModule,
     StudentsModule,
+    FeesModule,
+    ActivityModule,
   ],
 })
 export class AppModule {}

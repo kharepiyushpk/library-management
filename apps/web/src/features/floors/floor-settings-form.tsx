@@ -15,7 +15,12 @@ export function FloorSettingsForm({ floor }: { floor: Floor }) {
 
   function remove() {
     const seats = floor.seats.length;
-    if (!window.confirm(`Delete ${floor.name}${seats ? ` and its ${seats} seats` : ''}? This cannot be undone.`)) return;
+    if (
+      !window.confirm(
+        `Delete ${floor.name}${seats ? ` and its ${seats} seats` : ''}? This cannot be undone.`,
+      )
+    )
+      return;
     startDelete(async () => {
       const result = await deleteFloorAction(floor.id);
       if (result.error) window.alert(result.error);
@@ -23,9 +28,20 @@ export function FloorSettingsForm({ floor }: { floor: Floor }) {
   }
 
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_6rem_6rem_auto_auto] sm:items-end">
+    <form
+      action={action}
+      className="grid gap-3 sm:grid-cols-[1fr_6rem_6rem_auto_auto] sm:items-end"
+    >
       <TextField label="Name" name="name" defaultValue={v.name ?? floor.name} errors={e.name} />
-      <TextField label="Rows" name="rows" type="number" min={1} max={50} defaultValue={v.rows ?? floor.rows} errors={e.rows} />
+      <TextField
+        label="Rows"
+        name="rows"
+        type="number"
+        min={1}
+        max={50}
+        defaultValue={v.rows ?? floor.rows}
+        errors={e.rows}
+      />
       <TextField
         label="Per row"
         name="cols"

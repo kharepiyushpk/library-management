@@ -1,6 +1,7 @@
 // Sprints 0–1: tenants (libraries), users and login tokens.
 // Sprint 2: branches, floors, seats, shifts, plans, holidays.
-// Sprint 3: students and bookings (seat + shift + dates). Later sprints add fees.
+// Sprint 3: students and bookings (seat + shift + dates).
+// Sprint 4: invoices, payments, activity log.
 // Every tenant table carries library_id; queries always filter by the caller's library.
 generator client {
   provider     = "prisma-client"
@@ -26,31 +27,38 @@ enum LibraryStatus {
 }
 
 model Library {
-  id        String        @id @default(uuid()) @db.Uuid
-  name      String
-  status    LibraryStatus @default(TRIAL)
-  createdAt DateTime      @default(now()) @map("created_at")
-  updatedAt DateTime      @updatedAt @map("updated_at")
-  users     User[]
-  branches  Branch[]
+  id                        String        @id @default(uuid()) @db.Uuid
+  name                      String
+  status                    LibraryStatus @default(TRIAL)
+  /// Next invoice and receipt numbers (1, 2, 3 … per library); taken inside the money transaction.
+  nextInvoiceNo             Int           @default(1) @map("next_invoice_no")
+  nextReceiptNo             Int           @default(1) @map("next_receipt_no")
+  /// The largest discount a manager may give on one invoice (owners: no limit).
+  managerDiscountLimitPaise Int           @default(0) @map("manager_discount_limit_paise")
+  createdAt                 DateTime      @default(now()) @map("created_at")
+  updatedAt                 DateTime      @updatedAt @map("updated_at")
+  users                     User[]
+  branches                  Branch[]
 
   @@map("libraries")
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  libraryId    String    @map("library_id") @db.Uuid
-  library      Library   @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  id           String        @id @default(uuid()) @db.Uuid
+  libraryId    String        @map("library_id") @db.Uuid
+  library      Library       @relation(fields: [libraryId], references: [id], onDelete: Cascade)
   name         String
   email        String?
   phone        String?
-  passwordHash String    @map("password_hash")
+  passwordHash String        @map("password_hash")
   role         Role
-  isActive     Boolean   @default(true) @map("is_active")
-  lastLoginAt  DateTime? @map("last_login_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  isActive     Boolean       @default(true) @map("is_active")
+  lastLoginAt  DateTime?     @map("last_login_at")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
   branches     UserBranch[]
+  activities   ActivityLog[]
+  received     Payment[]     @relation("PaymentReceivedBy")
 
   @@unique([email])
   @@unique([phone])
@@ -100,9 +108,9 @@ enum PlanDurationUnit {
 }
 
 model Branch {
-  id          String    @id @default(uuid()) @db.Uuid
-  libraryId   String    @map("library_id") @db.Uuid
-  library     Library   @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  id          String       @id @default(uuid()) @db.Uuid
+  libraryId   String       @map("library_id") @db.Uuid
+  library     Library      @relation(fields: [libraryId], references: [id], onDelete: Cascade)
   name        String
   address     String?
   city        String?
@@ -111,13 +119,13 @@ model Branch {
   email       String?
   gstin       String?
   /// Opening hours as minutes from midnight; both null when not set.
-  openMinute  Int?      @map("open_minute")
-  closeMinute Int?      @map("close_minute")
-  open24Hours Boolean   @default(false) @map("open_24_hours")
+  openMinute  Int?         @map("open_minute")
+  closeMinute Int?         @map("close_minute")
+  open24Hours Boolean      @default(false) @map("open_24_hours")
   rules       String?
-  isActive    Boolean   @default(true) @map("is_active")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  isActive    Boolean      @default(true) @map("is_active")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
   floors      Floor[]
   seats       Seat[]
   shifts      Shift[]
@@ -126,6 +134,8 @@ model Branch {
   users       UserBranch[]
   students    Student[]
   bookings    Booking[]
+  invoices    Invoice[]
+  payments    Payment[]
 
   @@unique([libraryId, name])
   @@map("branches")
@@ -192,18 +202,18 @@ model Seat {
 
 /// A time slot students buy, e.g. 06:00-12:00. end <= start means it runs past midnight; start == end is 24 hours.
 model Shift {
-  id          String   @id @default(uuid()) @db.Uuid
-  libraryId   String   @map("library_id") @db.Uuid
-  branchId    String   @map("branch_id") @db.Uuid
-  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  id          String    @id @default(uuid()) @db.Uuid
+  libraryId   String    @map("library_id") @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  branch      Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
   name        String
   /// Minutes from midnight, 0-1439.
-  startMinute Int      @map("start_minute")
-  endMinute   Int      @map("end_minute")
-  isActive    Boolean  @default(true) @map("is_active")
-  sortOrder   Int      @default(0) @map("sort_order")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  startMinute Int       @map("start_minute")
+  endMinute   Int       @map("end_minute")
+  isActive    Boolean   @default(true) @map("is_active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
   plans       Plan[]
   bookings    Booking[]
 
@@ -312,6 +322,8 @@ model Student {
   createdAt     DateTime      @default(now()) @map("created_at")
   updatedAt     DateTime      @updatedAt @map("updated_at")
   bookings      Booking[]
+  invoices      Invoice[]
+  payments      Payment[]
 
   @@unique([libraryId, admissionNo])
   @@unique([libraryId, phone])
@@ -323,32 +335,33 @@ model Student {
 /// The database refuses two bookings (not CANCELLED) of a seat, or of a student, whose dates and shift times
 /// overlap (exclusion constraints on the generated period and time_slots columns).
 model Booking {
-  id                String            @id @default(uuid()) @db.Uuid
-  libraryId         String            @map("library_id") @db.Uuid
-  branchId          String            @map("branch_id") @db.Uuid
-  branch            Branch            @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  studentId         String            @map("student_id") @db.Uuid
-  student           Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  seatId            String            @map("seat_id") @db.Uuid
-  seat              Seat              @relation(fields: [seatId], references: [id], onDelete: Restrict)
-  shiftId           String            @map("shift_id") @db.Uuid
-  shift             Shift             @relation(fields: [shiftId], references: [id], onDelete: Restrict)
-  planId            String            @map("plan_id") @db.Uuid
-  plan              Plan              @relation(fields: [planId], references: [id], onDelete: Restrict)
-  startDate         DateTime          @map("start_date") @db.Date
-  endDate           DateTime          @map("end_date") @db.Date
+  id                String                         @id @default(uuid()) @db.Uuid
+  libraryId         String                         @map("library_id") @db.Uuid
+  branchId          String                         @map("branch_id") @db.Uuid
+  branch            Branch                         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  studentId         String                         @map("student_id") @db.Uuid
+  student           Student                        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  seatId            String                         @map("seat_id") @db.Uuid
+  seat              Seat                           @relation(fields: [seatId], references: [id], onDelete: Restrict)
+  shiftId           String                         @map("shift_id") @db.Uuid
+  shift             Shift                          @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  planId            String                         @map("plan_id") @db.Uuid
+  plan              Plan                           @relation(fields: [planId], references: [id], onDelete: Restrict)
+  startDate         DateTime                       @map("start_date") @db.Date
+  endDate           DateTime                       @map("end_date") @db.Date
   /// The shift's times when booked (minutes from midnight), so later shift edits do not move old bookings.
-  startMinute       Int               @map("start_minute")
-  endMinute         Int               @map("end_minute")
-  status            BookingStatus     @default(ACTIVE)
-  endedReason       BookingEndReason? @map("ended_reason")
+  startMinute       Int                            @map("start_minute")
+  endMinute         Int                            @map("end_minute")
+  status            BookingStatus                  @default(ACTIVE)
+  endedReason       BookingEndReason?              @map("ended_reason")
   /// The booking this one continues (seat change or swap): same plan period, no new fee.
-  previousBookingId String?           @map("previous_booking_id") @db.Uuid
-  previousBooking   Booking?          @relation("BookingContinuation", fields: [previousBookingId], references: [id], onDelete: SetNull)
-  continuations     Booking[]         @relation("BookingContinuation")
-  createdById       String?           @map("created_by_id") @db.Uuid
-  createdAt         DateTime          @default(now()) @map("created_at")
-  updatedAt         DateTime          @updatedAt @map("updated_at")
+  previousBookingId String?                        @map("previous_booking_id") @db.Uuid
+  previousBooking   Booking?                       @relation("BookingContinuation", fields: [previousBookingId], references: [id], onDelete: SetNull)
+  continuations     Booking[]                      @relation("BookingContinuation")
+  invoice           Invoice?
+  createdById       String?                        @map("created_by_id") @db.Uuid
+  createdAt         DateTime                       @default(now()) @map("created_at")
+  updatedAt         DateTime                       @updatedAt @map("updated_at")
   /// Generated by the database: daterange(start_date, end_date, '[]').
   period            Unsupported("daterange")?      @default(dbgenerated())
   /// Generated by the database: the shift's minutes of the day as an int4multirange.
@@ -358,4 +371,126 @@ model Booking {
   @@index([seatId])
   @@index([branchId, startDate, endDate])
   @@map("bookings")
+}
+
+enum InvoiceStatus {
+  OPEN
+  VOID
+}
+
+enum InvoiceLineKind {
+  PLAN
+  ADMISSION_FEE
+  SECURITY_DEPOSIT
+  LOCKER_FEE
+  LATE_FEE
+  DISCOUNT
+  OTHER
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  BANK
+  OTHER
+}
+
+/// What a student owes for one booking (or another charge). Total = sum of its lines; paid = sum of
+/// its payments that are not voided. Both are kept on the row so dues can be listed fast.
+model Invoice {
+  id          String        @id @default(uuid()) @db.Uuid
+  libraryId   String        @map("library_id") @db.Uuid
+  branchId    String        @map("branch_id") @db.Uuid
+  branch      Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  studentId   String        @map("student_id") @db.Uuid
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  bookingId   String?       @unique @map("booking_id") @db.Uuid
+  booking     Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  invoiceNo   Int           @map("invoice_no")
+  issueDate   DateTime      @map("issue_date") @db.Date
+  dueDate     DateTime      @map("due_date") @db.Date
+  totalPaise  Int           @map("total_paise")
+  paidPaise   Int           @default(0) @map("paid_paise")
+  status      InvoiceStatus @default(OPEN)
+  voidReason  String?       @map("void_reason")
+  voidedAt    DateTime?     @map("voided_at")
+  voidedById  String?       @map("voided_by_id") @db.Uuid
+  createdById String?       @map("created_by_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  lines       InvoiceLine[]
+  payments    Payment[]
+
+  @@unique([libraryId, invoiceNo])
+  @@index([libraryId, status, dueDate])
+  @@index([studentId])
+  @@index([branchId])
+  @@map("invoices")
+}
+
+/// One charge on an invoice; discounts are negative.
+model InvoiceLine {
+  id          String          @id @default(uuid()) @db.Uuid
+  invoiceId   String          @map("invoice_id") @db.Uuid
+  invoice     Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind        InvoiceLineKind
+  description String
+  amountPaise Int             @map("amount_paise")
+  createdById String?         @map("created_by_id") @db.Uuid
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+/// Money received against an invoice. Never deleted: a mistake is voided by the owner.
+model Payment {
+  id           String      @id @default(uuid()) @db.Uuid
+  libraryId    String      @map("library_id") @db.Uuid
+  branchId     String      @map("branch_id") @db.Uuid
+  branch       Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  studentId    String      @map("student_id") @db.Uuid
+  student      Student     @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  invoiceId    String      @map("invoice_id") @db.Uuid
+  invoice      Invoice     @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  receiptNo    Int         @map("receipt_no")
+  amountPaise  Int         @map("amount_paise")
+  mode         PaymentMode
+  /// UPI or bank transaction id, card slip number.
+  reference    String?
+  note         String?
+  paidOn       DateTime    @map("paid_on") @db.Date
+  receivedById String?     @map("received_by_id") @db.Uuid
+  receivedBy   User?       @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull)
+  voidedAt     DateTime?   @map("voided_at")
+  voidedById   String?     @map("voided_by_id") @db.Uuid
+  voidReason   String?     @map("void_reason")
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  @@unique([libraryId, receiptNo])
+  @@index([branchId, paidOn])
+  @@index([invoiceId])
+  @@index([studentId])
+  @@map("payments")
+}
+
+/// Who did what and when, for money actions (and later other sensitive ones).
+model ActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  libraryId  String   @map("library_id") @db.Uuid
+  /// Null for library-wide actions (settings), which only the owner sees.
+  branchId   String?  @map("branch_id") @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  summary    String
+  data       Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([libraryId, createdAt])
+  @@index([branchId, createdAt])
+  @@map("activity_logs")
 }

@@ -15,7 +15,10 @@ import {
 /** Server actions only: stores the API tokens in httpOnly cookies. */
 export async function setAuthCookies(tokens: AuthTokens): Promise<void> {
   const store = await cookies();
-  store.set(ACCESS_COOKIE, tokens.accessToken, { ...cookieOptions, maxAge: accessMaxAge(tokens.expiresIn) });
+  store.set(ACCESS_COOKIE, tokens.accessToken, {
+    ...cookieOptions,
+    maxAge: accessMaxAge(tokens.expiresIn),
+  });
   store.set(REFRESH_COOKIE, tokens.refreshToken, { ...cookieOptions, maxAge: REFRESH_MAX_AGE });
 }
 

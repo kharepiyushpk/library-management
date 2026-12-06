@@ -7,7 +7,13 @@ import { Button } from '@/components/ui/button';
 import { SelectField, TextField } from '@/components/ui/field';
 import { createStaffAction } from './actions';
 
-export function AddStaffForm({ actorRole, branches }: { actorRole: Role; branches: BranchSummary[] }) {
+export function AddStaffForm({
+  actorRole,
+  branches,
+}: {
+  actorRole: Role;
+  branches: BranchSummary[];
+}) {
   const [state, action, pending] = useActionState(createStaffAction, {});
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
@@ -23,7 +29,13 @@ export function AddStaffForm({ actorRole, branches }: { actorRole: Role; branche
         {actorRole === 'OWNER' && <option value="MANAGER">Manager</option>}
       </SelectField>
       <TextField label="Email" name="email" type="email" defaultValue={v.email} errors={e.email} />
-      <TextField label="Mobile number" name="phone" type="tel" defaultValue={v.phone} errors={e.phone} />
+      <TextField
+        label="Mobile number"
+        name="phone"
+        type="tel"
+        defaultValue={v.phone}
+        errors={e.phone}
+      />
       <TextField
         label="Password"
         name="password"

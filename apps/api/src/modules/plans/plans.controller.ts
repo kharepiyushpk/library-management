@@ -1,6 +1,21 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
-import { createPlanSchema, updatePlanSchema, type AuthUser, type Plan } from '@libms/shared';
+import {
+  createPlanSchema,
+  updatePlanSchema,
+  type AuthUser,
+  type Plan,
+} from '@libms/shared';
 import type { z } from 'zod';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { idParam } from '../../common/utils/ids.js';
@@ -42,7 +57,10 @@ export class PlansController {
   @Delete('plans/:id')
   @Roles('OWNER')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@CurrentUser() user: AuthUser, @Param('id', { schema: idParam }) id: string): Promise<void> {
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParam }) id: string,
+  ): Promise<void> {
     await this.plans.remove(user, id);
   }
 }

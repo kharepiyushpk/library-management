@@ -32,7 +32,9 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
         expiresAt: record.expiresAt,
         familyExpiresAt: record.familyExpiresAt,
         usedAt: record.usedAt ?? null,
-        claims: (record.claims as Prisma.InputJsonValue | undefined) ?? Prisma.JsonNull,
+        claims:
+          (record.claims as Prisma.InputJsonValue | undefined) ??
+          Prisma.JsonNull,
       },
     });
     // Keep the table bounded: families past their absolute expiry can go.
@@ -51,11 +53,16 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
   }
 
   async revokeRefreshTokenFamily(familyId: string): Promise<void> {
-    await this.prisma.revokedTokenFamily.createMany({ data: [{ familyId }], skipDuplicates: true });
+    await this.prisma.revokedTokenFamily.createMany({
+      data: [{ familyId }],
+      skipDuplicates: true,
+    });
   }
 
   async isRefreshTokenFamilyRevoked(familyId: string): Promise<boolean> {
-    return (await this.prisma.revokedTokenFamily.count({ where: { familyId } })) > 0;
+    return (
+      (await this.prisma.revokedTokenFamily.count({ where: { familyId } })) > 0
+    );
   }
 
   async revokeUserRefreshTokens(userId: string): Promise<void> {
@@ -65,7 +72,10 @@ export class PrismaRefreshTokenStore implements RefreshTokenStore {
       distinct: ['familyId'],
     });
     if (families.length === 0) return;
-    await this.prisma.revokedTokenFamily.createMany({ data: families, skipDuplicates: true });
+    await this.prisma.revokedTokenFamily.createMany({
+      data: families,
+      skipDuplicates: true,
+    });
   }
 }
 
@@ -80,7 +90,11 @@ function toRecord(row: RefreshToken): RefreshTokenRecord {
   };
   // Optional fields come back absent, never null (store contract).
   if (row.usedAt) record.usedAt = row.usedAt;
-  if (row.claims !== null && typeof row.claims === 'object' && !Array.isArray(row.claims)) {
+  if (
+    row.claims !== null &&
+    typeof row.claims === 'object' &&
+    !Array.isArray(row.claims)
+  ) {
     record.claims = row.claims as Record<string, unknown>;
   }
   return record;

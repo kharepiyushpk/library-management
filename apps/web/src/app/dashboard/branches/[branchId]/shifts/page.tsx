@@ -8,7 +8,9 @@ import { getShifts } from '@/lib/setup-data';
 
 export const metadata: Metadata = { title: 'Shifts · Library Management' };
 
-export default async function ShiftsPage({ params }: PageProps<'/dashboard/branches/[branchId]/shifts'>) {
+export default async function ShiftsPage({
+  params,
+}: PageProps<'/dashboard/branches/[branchId]/shifts'>) {
   const { branchId } = await params;
   const { user } = await requireSession();
   const shifts = await getShifts(branchId);
@@ -22,7 +24,10 @@ export default async function ShiftsPage({ params }: PageProps<'/dashboard/branc
       {canEdit && (
         <>
           <Card title="Common shifts">
-            <ShiftPresetsForm branchId={branchId} existingNames={shifts.map((shift) => shift.name)} />
+            <ShiftPresetsForm
+              branchId={branchId}
+              existingNames={shifts.map((shift) => shift.name)}
+            />
           </Card>
           <Card title="Custom shift">
             <AddShiftForm branchId={branchId} />

@@ -4,7 +4,13 @@ import { useMemo, useState, useTransition } from 'react';
 import { cellKey, type Floor, type Seat } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { addSeatAction, fillFloorAction, removeSeatsAction, updateSeatsAction, type SeatActionResult } from './actions';
+import {
+  addSeatAction,
+  fillFloorAction,
+  removeSeatsAction,
+  updateSeatsAction,
+  type SeatActionResult,
+} from './actions';
 import { SeatGlyph, SeatPatterns } from './seat-glyph';
 
 function describe(seat: Seat): string {
@@ -29,7 +35,10 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
   const [label, setLabel] = useState('');
   const [pending, startTransition] = useTransition();
 
-  const byCell = useMemo(() => new Map(floor.seats.map((seat) => [cellKey(seat), seat])), [floor.seats]);
+  const byCell = useMemo(
+    () => new Map(floor.seats.map((seat) => [cellKey(seat), seat])),
+    [floor.seats],
+  );
   // Drop ids of seats that are gone (removed, or the floor reloaded).
   const selectedIds = floor.seats.filter((seat) => selected.has(seat.id)).map((seat) => seat.id);
   const counts = {
@@ -65,7 +74,8 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        {counts.total} seats · {counts.ac} AC · {counts.cabins} cabins · {counts.lockers} with locker
+        {counts.total} seats · {counts.ac} AC · {counts.cabins} cabins · {counts.lockers} with
+        locker
         {counts.repair > 0 && ` · ${counts.repair} under repair`}
       </p>
 
@@ -73,7 +83,9 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
         <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 p-2 text-sm dark:border-zinc-800 dark:bg-zinc-900">
           {selectedIds.length === 0 ? (
             <>
-              <span className="px-1 text-zinc-500">Click seats to select them. Click an empty cell to add a seat.</span>
+              <span className="px-1 text-zinc-500">
+                Click seats to select them. Click an empty cell to add a seat.
+              </span>
               <Button
                 type="button"
                 variant="secondary"
@@ -133,7 +145,12 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                     variant="secondary"
                     className="px-2 py-1 text-xs"
                     disabled={pending || !label.trim()}
-                    onClick={() => act(() => updateSeatsAction(floor.id, selectedIds, { label: label.trim() }), () => setLabel(''))}
+                    onClick={() =>
+                      act(
+                        () => updateSeatsAction(floor.id, selectedIds, { label: label.trim() }),
+                        () => setLabel(''),
+                      )
+                    }
                   >
                     Renumber
                   </Button>
@@ -146,7 +163,10 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                 disabled={pending}
                 onClick={() => {
                   if (window.confirm(`Remove ${selectedIds.length} seat(s) from the map?`)) {
-                    act(() => removeSeatsAction(floor.id, selectedIds), () => setSelected(new Set()));
+                    act(
+                      () => removeSeatsAction(floor.id, selectedIds),
+                      () => setSelected(new Set()),
+                    );
                   }
                 }}
               >
@@ -227,11 +247,32 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
 
       <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-zinc-600 dark:text-zinc-400">
         {[
-          { label: 'Desk', seat: { label: '1', type: 'REGULAR', hasAc: false, hasLocker: false, status: 'ACTIVE' } },
-          { label: 'AC desk', seat: { label: '2', type: 'REGULAR', hasAc: true, hasLocker: false, status: 'ACTIVE' } },
-          { label: 'Cabin', seat: { label: '3', type: 'CABIN', hasAc: false, hasLocker: false, status: 'ACTIVE' } },
-          { label: 'With locker', seat: { label: '4', type: 'REGULAR', hasAc: false, hasLocker: true, status: 'ACTIVE' } },
-          { label: 'Under repair', seat: { label: '5', type: 'REGULAR', hasAc: false, hasLocker: false, status: 'UNDER_REPAIR' } },
+          {
+            label: 'Desk',
+            seat: { label: '1', type: 'REGULAR', hasAc: false, hasLocker: false, status: 'ACTIVE' },
+          },
+          {
+            label: 'AC desk',
+            seat: { label: '2', type: 'REGULAR', hasAc: true, hasLocker: false, status: 'ACTIVE' },
+          },
+          {
+            label: 'Cabin',
+            seat: { label: '3', type: 'CABIN', hasAc: false, hasLocker: false, status: 'ACTIVE' },
+          },
+          {
+            label: 'With locker',
+            seat: { label: '4', type: 'REGULAR', hasAc: false, hasLocker: true, status: 'ACTIVE' },
+          },
+          {
+            label: 'Under repair',
+            seat: {
+              label: '5',
+              type: 'REGULAR',
+              hasAc: false,
+              hasLocker: false,
+              status: 'UNDER_REPAIR',
+            },
+          },
         ].map((item) => (
           <li key={item.label} className="flex items-center gap-1">
             <SeatGlyph seat={item.seat as Seat} className="h-9 w-8" />

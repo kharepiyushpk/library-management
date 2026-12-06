@@ -53,6 +53,7 @@ export const STUDENT_FILTERS = [
   'upcoming',
   'expired',
   'no-seat',
+  'dues',
   'left',
   'blocked',
 ] as const;
@@ -89,6 +90,7 @@ export const STUDENT_FILTER_LABEL: Record<StudentFilter, string> = {
   upcoming: 'Starts later',
   expired: 'Expired',
   'no-seat': 'No seat',
+  dues: 'Fees due',
   left: 'Left',
   blocked: 'Blocked',
 };

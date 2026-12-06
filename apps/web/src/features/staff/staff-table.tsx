@@ -5,7 +5,6 @@ import { setStaffActiveAction } from './actions';
 import { BranchAssignForm } from './branch-assign-form';
 import { ResetPasswordForm } from './reset-password-form';
 
-
 /** Whether `actor` may change `member` (mirrors the API's rules). */
 function canManage(actor: AuthUser, member: StaffMember) {
   if (member.id === actor.id || member.role === 'OWNER') return false;

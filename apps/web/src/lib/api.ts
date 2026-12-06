@@ -20,7 +20,10 @@ interface ApiOptions {
 }
 
 /** Calls the NestJS API from the server. Throws ApiError with the API's message on 4xx/5xx. */
-export async function apiFetch<T>(path: string, { method = 'GET', token, body }: ApiOptions = {}): Promise<T> {
+export async function apiFetch<T>(
+  path: string,
+  { method = 'GET', token, body }: ApiOptions = {},
+): Promise<T> {
   const clientIp = clientIpFrom(await requestHeaders());
   let res: Response;
   try {

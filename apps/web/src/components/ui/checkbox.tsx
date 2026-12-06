@@ -12,7 +12,13 @@ export function Checkbox({
   return (
     <label className="flex items-center gap-2 text-sm">
       <input type="hidden" name={name} value="false" />
-      <input type="checkbox" name={name} value="true" className="size-4 accent-zinc-900" {...props} />
+      <input
+        type="checkbox"
+        name={name}
+        value="true"
+        className="size-4 accent-zinc-900"
+        {...props}
+      />
       {label}
     </label>
   );

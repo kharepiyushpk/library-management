@@ -18,7 +18,10 @@ export default async function BranchesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Branches</h1>
         {isOwner && (
-          <Link href="/dashboard/setup" className="text-sm font-medium underline underline-offset-4">
+          <Link
+            href="/dashboard/setup"
+            className="text-sm font-medium underline underline-offset-4"
+          >
             Open setup wizard
           </Link>
         )}
@@ -46,8 +49,8 @@ export default async function BranchesPage() {
               </div>
               {branch.city && <p className="text-sm text-zinc-500">{branch.city}</p>}
               <p className="mt-3 text-sm text-zinc-700 dark:text-zinc-300">
-                {branch.counts.floors} floors · {branch.counts.seats} seats · {branch.counts.shifts} shifts ·{' '}
-                {branch.counts.plans} plans
+                {branch.counts.floors} floors · {branch.counts.seats} seats · {branch.counts.shifts}{' '}
+                shifts · {branch.counts.plans} plans
               </p>
             </Link>
           ))}

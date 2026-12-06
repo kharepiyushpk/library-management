@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { ClientIpThrottlerGuard } from '../../common/guards/client-ip-throttler.guard.js';
 import {
@@ -21,7 +29,9 @@ export class AuthController {
   @Public()
   @UseGuards(ClientIpThrottlerGuard)
   @Post('signup')
-  signup(@Body({ schema: signupSchema }) body: z.output<typeof signupSchema>): Promise<AuthResponse> {
+  signup(
+    @Body({ schema: signupSchema }) body: z.output<typeof signupSchema>,
+  ): Promise<AuthResponse> {
     return this.auth.signup(body);
   }
 
@@ -29,7 +39,9 @@ export class AuthController {
   @UseGuards(ClientIpThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body({ schema: loginSchema }) body: z.output<typeof loginSchema>): Promise<AuthResponse> {
+  login(
+    @Body({ schema: loginSchema }) body: z.output<typeof loginSchema>,
+  ): Promise<AuthResponse> {
     return this.auth.login(body.identifier, body.password);
   }
 
@@ -37,14 +49,18 @@ export class AuthController {
   @UseGuards(ClientIpThrottlerGuard)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  refresh(@Body({ schema: refreshSchema }) body: z.output<typeof refreshSchema>): Promise<AuthTokens> {
+  refresh(
+    @Body({ schema: refreshSchema }) body: z.output<typeof refreshSchema>,
+  ): Promise<AuthTokens> {
     return this.auth.refresh(body.refreshToken);
   }
 
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Body({ schema: refreshSchema }) body: z.output<typeof refreshSchema>): Promise<void> {
+  async logout(
+    @Body({ schema: refreshSchema }) body: z.output<typeof refreshSchema>,
+  ): Promise<void> {
     await this.auth.logout(body.refreshToken);
   }
 
@@ -57,8 +73,13 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   changePassword(
     @CurrentUser() user: AuthUser,
-    @Body({ schema: changePasswordSchema }) body: z.output<typeof changePasswordSchema>,
+    @Body({ schema: changePasswordSchema })
+    body: z.output<typeof changePasswordSchema>,
   ): Promise<AuthTokens> {
-    return this.auth.changePassword(user, body.currentPassword, body.newPassword);
+    return this.auth.changePassword(
+      user,
+      body.currentPassword,
+      body.newPassword,
+    );
   }
 }

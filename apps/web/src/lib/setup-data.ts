@@ -24,4 +24,6 @@ export const getBranch = cache((id: string) => load<BranchSummary>(`/branches/${
 export const getFloors = cache((branchId: string) => load<Floor[]>(`/branches/${branchId}/floors`));
 export const getShifts = cache((branchId: string) => load<Shift[]>(`/branches/${branchId}/shifts`));
 export const getPlans = cache((branchId: string) => load<Plan[]>(`/branches/${branchId}/plans`));
-export const getHolidays = cache((branchId: string) => load<Holiday[]>(`/branches/${branchId}/holidays`));
+export const getHolidays = cache((branchId: string) =>
+  load<Holiday[]>(`/branches/${branchId}/holidays`),
+);

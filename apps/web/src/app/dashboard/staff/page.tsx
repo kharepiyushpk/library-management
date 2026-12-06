@@ -15,12 +15,17 @@ export default async function StaffPage() {
   if (user.role !== 'OWNER' && user.role !== 'MANAGER') {
     return (
       <Card title="Staff">
-        <p className="text-sm text-zinc-600">Only the owner or a manager can manage staff logins.</p>
+        <p className="text-sm text-zinc-600">
+          Only the owner or a manager can manage staff logins.
+        </p>
       </Card>
     );
   }
 
-  const [staff, branches] = await Promise.all([apiFetch<StaffMember[]>('/staff', { token }), getBranches()]);
+  const [staff, branches] = await Promise.all([
+    apiFetch<StaffMember[]>('/staff', { token }),
+    getBranches(),
+  ]);
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <h1 className="text-2xl font-semibold">Staff</h1>

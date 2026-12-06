@@ -14,9 +14,29 @@ export function SignupForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
-      <TextField label="Library name" name="libraryName" defaultValue={v.libraryName} errors={e.libraryName} required />
-      <TextField label="Your name" name="ownerName" autoComplete="name" defaultValue={v.ownerName} errors={e.ownerName} required />
-      <TextField label="Email" name="email" type="email" autoComplete="email" defaultValue={v.email} errors={e.email} />
+      <TextField
+        label="Library name"
+        name="libraryName"
+        defaultValue={v.libraryName}
+        errors={e.libraryName}
+        required
+      />
+      <TextField
+        label="Your name"
+        name="ownerName"
+        autoComplete="name"
+        defaultValue={v.ownerName}
+        errors={e.ownerName}
+        required
+      />
+      <TextField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        defaultValue={v.email}
+        errors={e.email}
+      />
       <TextField
         label="Mobile number"
         name="phone"

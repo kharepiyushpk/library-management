@@ -8,7 +8,11 @@ export const CLIENT_IP_HEADER = 'x-client-ip';
  */
 export function clientIpFrom(headers: Headers): string | undefined {
   const forwarded = headers.get('x-forwarded-for');
-  const last = forwarded?.split(',').map((part) => part.trim()).filter(Boolean).at(-1);
+  const last = forwarded
+    ?.split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .at(-1);
   return last || headers.get('x-real-ip') || undefined;
 }
 

@@ -33,6 +33,7 @@ import {
 } from '../../common/utils/prisma-errors.js';
 import type { Prisma, Student } from '../../generated/prisma/client.js';
 import { BranchAccess } from '../branches/branch-access.service.js';
+import { FeesService } from '../fees/fees.service.js';
 import {
   BOOKING_INCLUDE,
   COUNTED,
@@ -154,6 +155,7 @@ export class StudentsService {
     private readonly prisma: PrismaService,
     private readonly access: BranchAccess,
     private readonly bookings: BookingsService,
+    private readonly fees: FeesService,
     @InjectDisk('private') private readonly disk: StorageDisk,
   ) {}
 
@@ -239,8 +241,11 @@ export class StudentsService {
         },
       }),
     ]);
+    const dues = await this.fees.dueByStudent(students.map((s) => s.id));
     return {
-      items: students.map((s) => this.toSummary(s, s.bookings, today)),
+      items: students.map((s) =>
+        this.toSummary(s, s.bookings, today, dues.get(s.id) ?? 0),
+      ),
       total,
       page: query.page,
       pageSize: query.pageSize,
@@ -256,8 +261,9 @@ export class StudentsService {
     });
     const today = todayInIndia();
     const counted = bookings.filter((b) => b.status !== 'CANCELLED');
+    const dues = await this.fees.dueByStudent([id]);
     return {
-      ...this.toSummary(student, counted, today),
+      ...this.toSummary(student, counted, today, dues.get(id) ?? 0),
       whatsapp: student.whatsapp,
       email: student.email,
       address: student.address,
@@ -311,16 +317,27 @@ export class StudentsService {
     if (student.status === status) return this.get(actor, id);
     await this.prisma.$transaction(async (tx) => {
       if (status === 'LEFT')
-        await this.bookings.endForLeaving(tx, id, todayInIndia());
+        await this.bookings.endForLeaving(tx, actor, id, todayInIndia());
       await tx.student.update({ where: { id }, data: { status } });
     });
     return this.get(actor, id);
   }
 
-  /** Owner only: removes the student, their bookings and files. */
+  /**
+   * Owner only: removes the student, their bookings, unpaid invoices and files. A student who has
+   * paid anything stays (money records are never deleted); mark them as left instead.
+   */
   async remove(actor: AuthUser, id: string): Promise<void> {
     const student = await this.findStudent(actor, id);
-    await this.prisma.student.delete({ where: { id } });
+    if (await this.prisma.payment.count({ where: { studentId: id } })) {
+      throw new ConflictException(
+        `${student.name} has payments on record, so they cannot be deleted. Mark them as left instead.`,
+      );
+    }
+    await this.prisma.$transaction([
+      this.prisma.invoice.deleteMany({ where: { studentId: id } }),
+      this.prisma.student.delete({ where: { id } }),
+    ]);
     const keys = [student.photoKey, student.idProofKey].filter(
       (key): key is string => key !== null,
     );
@@ -415,6 +432,7 @@ export class StudentsService {
     student: StudentRow,
     counted: BookingRow[],
     today: string,
+    duePaise: number,
   ): StudentSummary {
     const current = currentOf(counted, today);
     return {
@@ -429,6 +447,7 @@ export class StudentsService {
       hasPhoto: student.photoKey !== null,
       currentBooking: current ? toBooking(current) : null,
       joinedOn: fromDbDate(student.joinedOn),
+      duePaise,
     };
   }
 
@@ -499,6 +518,15 @@ export class StudentsService {
         };
       case 'no-seat':
         return { status: 'ACTIVE', bookings: { none: COUNTED } };
+      case 'dues':
+        return {
+          invoices: {
+            some: {
+              status: 'OPEN',
+              paidPaise: { lt: this.prisma.invoice.fields.totalPaise },
+            },
+          },
+        };
     }
   }
 

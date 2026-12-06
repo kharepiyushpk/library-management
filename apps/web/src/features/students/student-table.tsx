@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatDate, type StudentSummary } from '@libms/shared';
+import { formatDate, formatRupees, type StudentSummary } from '@libms/shared';
 import { StudentAvatar, StudentBadge } from './student-badges';
 
 export function StudentTable({
@@ -20,6 +20,7 @@ export function StudentTable({
             <th className="py-2 pr-4 font-medium">Seat</th>
             <th className="py-2 pr-4 font-medium">Till</th>
             <th className="py-2 pr-4 font-medium">Status</th>
+            <th className="py-2 pr-4 text-right font-medium">Fees due</th>
             {showBranch && <th className="py-2 font-medium">Branch</th>}
           </tr>
         </thead>
@@ -60,6 +61,11 @@ export function StudentTable({
                 </td>
                 <td className="py-2 pr-4">
                   <StudentBadge status={student.status} membership={student.membership} />
+                </td>
+                <td
+                  className={`py-2 pr-4 text-right whitespace-nowrap ${student.duePaise > 0 ? 'font-medium text-red-700 dark:text-red-400' : 'text-zinc-400'}`}
+                >
+                  {student.duePaise > 0 ? formatRupees(student.duePaise) : '—'}
                 </td>
                 {showBranch && (
                   <td className="py-2 text-zinc-600 dark:text-zinc-400">{student.branchName}</td>

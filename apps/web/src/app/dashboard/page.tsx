@@ -13,7 +13,9 @@ export default async function DashboardPage() {
   const { user, library } = await requireSession();
   const branches = await getBranches();
   const seats = branches.reduce((sum, branch) => sum + branch.counts.seats, 0);
-  const incomplete = branches.filter((b) => b.isActive && (b.counts.seats === 0 || b.counts.shifts === 0 || b.counts.plans === 0));
+  const incomplete = branches.filter(
+    (b) => b.isActive && (b.counts.seats === 0 || b.counts.shifts === 0 || b.counts.plans === 0),
+  );
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div>
@@ -48,11 +50,18 @@ export default async function DashboardPage() {
               {incomplete.map((branch) => (
                 <li key={branch.id}>
                   {branch.name} still needs{' '}
-                  {[branch.counts.seats === 0 && 'seats', branch.counts.shifts === 0 && 'shifts', branch.counts.plans === 0 && 'plans']
+                  {[
+                    branch.counts.seats === 0 && 'seats',
+                    branch.counts.shifts === 0 && 'shifts',
+                    branch.counts.plans === 0 && 'plans',
+                  ]
                     .filter(Boolean)
                     .join(', ')}
                   {' · '}
-                  <Link href={`/dashboard/setup?branch=${branch.id}&step=floors`} className="font-medium underline underline-offset-4">
+                  <Link
+                    href={`/dashboard/setup?branch=${branch.id}&step=floors`}
+                    className="font-medium underline underline-offset-4"
+                  >
                     continue setup
                   </Link>
                 </li>

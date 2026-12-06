@@ -5,12 +5,7 @@ import { changePasswordSchema, loginSchema, signupSchema } from '@libms/shared';
 import type { AuthResponse, AuthTokens } from '@libms/shared';
 import { ApiError, apiFetch } from '@/lib/api';
 import { fieldErrorsOf, formValues, type FormState } from '@/lib/form-state';
-import {
-  clearAuthCookies,
-  getAccessToken,
-  getRefreshToken,
-  setAuthCookies,
-} from '@/lib/session';
+import { clearAuthCookies, getAccessToken, getRefreshToken, setAuthCookies } from '@/lib/session';
 
 const PASSWORD_FIELDS = ['password', 'currentPassword', 'newPassword'];
 
@@ -45,13 +40,18 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
 export async function logoutAction(): Promise<void> {
   const refreshToken = await getRefreshToken();
   if (refreshToken) {
-    await apiFetch('/auth/logout', { method: 'POST', body: { refreshToken } }).catch(() => undefined);
+    await apiFetch('/auth/logout', { method: 'POST', body: { refreshToken } }).catch(
+      () => undefined,
+    );
   }
   await clearAuthCookies();
   redirect('/login');
 }
 
-export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function changePasswordAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const parsed = changePasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error) };
 

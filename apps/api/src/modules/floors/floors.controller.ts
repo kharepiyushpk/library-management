@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import {
   addSeatSchema,
@@ -33,7 +43,8 @@ export class FloorsController {
   create(
     @CurrentUser() user: AuthUser,
     @Param('branchId', { schema: idParam }) branchId: string,
-    @Body({ schema: createFloorSchema }) body: z.output<typeof createFloorSchema>,
+    @Body({ schema: createFloorSchema })
+    body: z.output<typeof createFloorSchema>,
   ): Promise<Floor> {
     return this.floors.create(user, branchId, body);
   }
@@ -42,14 +53,18 @@ export class FloorsController {
   update(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idParam }) id: string,
-    @Body({ schema: updateFloorSchema }) body: z.output<typeof updateFloorSchema>,
+    @Body({ schema: updateFloorSchema })
+    body: z.output<typeof updateFloorSchema>,
   ): Promise<Floor> {
     return this.floors.update(user, id, body);
   }
 
   @Delete('floors/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@CurrentUser() user: AuthUser, @Param('id', { schema: idParam }) id: string): Promise<void> {
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParam }) id: string,
+  ): Promise<void> {
     await this.floors.remove(user, id);
   }
 
@@ -75,7 +90,8 @@ export class FloorsController {
   updateSeats(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idParam }) id: string,
-    @Body({ schema: updateSeatsSchema }) body: z.output<typeof updateSeatsSchema>,
+    @Body({ schema: updateSeatsSchema })
+    body: z.output<typeof updateSeatsSchema>,
   ): Promise<Floor> {
     return this.floors.updateSeats(user, id, body);
   }
@@ -85,7 +101,8 @@ export class FloorsController {
   removeSeats(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idParam }) id: string,
-    @Body({ schema: removeSeatsSchema }) body: z.output<typeof removeSeatsSchema>,
+    @Body({ schema: removeSeatsSchema })
+    body: z.output<typeof removeSeatsSchema>,
   ): Promise<Floor> {
     return this.floors.removeSeats(user, id, body.seatIds);
   }

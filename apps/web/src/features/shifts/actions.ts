@@ -6,13 +6,21 @@ import { apiErrorMessage, apiFetch } from '@/lib/api';
 import { fieldErrorsOf, formValues, type FormState } from '@/lib/form-state';
 import { getAccessToken } from '@/lib/session';
 
-export async function createShiftAction(branchId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+export async function createShiftAction(
+  branchId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const values = formValues(formData);
   const parsed = createShiftSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
   try {
     // Times go as "HH:MM"; the API parses them.
-    await apiFetch(`/branches/${branchId}/shifts`, { method: 'POST', token: await getAccessToken(), body: values });
+    await apiFetch(`/branches/${branchId}/shifts`, {
+      method: 'POST',
+      token: await getAccessToken(),
+      body: values,
+    });
   } catch (error) {
     return { error: apiErrorMessage(error), values };
   }
@@ -21,7 +29,11 @@ export async function createShiftAction(branchId: string, _prev: FormState, form
 }
 
 /** Adds the ticked presets (COMMON_SHIFTS) in one go. */
-export async function addPresetShiftsAction(branchId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+export async function addPresetShiftsAction(
+  branchId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const picked = formData
     .getAll('preset')
     .map((value) => COMMON_SHIFTS.find((shift) => shift.name === value))
@@ -40,9 +52,16 @@ export async function addPresetShiftsAction(branchId: string, _prev: FormState, 
   return { success: `${picked.length} shift${picked.length === 1 ? '' : 's'} added.` };
 }
 
-export async function setShiftActiveAction(id: string, isActive: boolean): Promise<{ error?: string }> {
+export async function setShiftActiveAction(
+  id: string,
+  isActive: boolean,
+): Promise<{ error?: string }> {
   try {
-    await apiFetch(`/shifts/${id}`, { method: 'PATCH', token: await getAccessToken(), body: { isActive } });
+    await apiFetch(`/shifts/${id}`, {
+      method: 'PATCH',
+      token: await getAccessToken(),
+      body: { isActive },
+    });
   } catch (error) {
     return { error: apiErrorMessage(error) };
   }

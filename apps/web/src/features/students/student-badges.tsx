@@ -53,8 +53,8 @@ export function StudentAvatar({
 }) {
   if (hasPhoto) {
     // A private, signed-in URL: next/image would fetch it without the user's cookie.
-    // eslint-disable-next-line @next/next/no-img-element
     return (
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={`/files/students/${id}/photo`}
         alt=""

@@ -1,4 +1,9 @@
-import { formatTime, type Branch as BranchDto, type BranchSummary, type Holiday as HolidayDto } from '@libms/shared';
+import {
+  formatTime,
+  type Branch as BranchDto,
+  type BranchSummary,
+  type Holiday as HolidayDto,
+} from '@libms/shared';
 import type { Branch, Holiday } from '../../generated/prisma/client.js';
 import { fromDbDate } from '../../common/utils/dates.js';
 
@@ -13,7 +18,8 @@ export function toBranch(branch: Branch): BranchDto {
     email: branch.email,
     gstin: branch.gstin,
     openTime: branch.openMinute === null ? null : formatTime(branch.openMinute),
-    closeTime: branch.closeMinute === null ? null : formatTime(branch.closeMinute),
+    closeTime:
+      branch.closeMinute === null ? null : formatTime(branch.closeMinute),
     open24Hours: branch.open24Hours,
     rules: branch.rules,
     isActive: branch.isActive,
@@ -22,7 +28,9 @@ export function toBranch(branch: Branch): BranchDto {
 }
 
 export function toBranchSummary(
-  branch: Branch & { _count: { floors: number; seats: number; shifts: number; plans: number } },
+  branch: Branch & {
+    _count: { floors: number; seats: number; shifts: number; plans: number };
+  },
 ): BranchSummary {
   return { ...toBranch(branch), counts: { ...branch._count } };
 }

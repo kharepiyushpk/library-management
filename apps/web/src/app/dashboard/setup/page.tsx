@@ -32,18 +32,26 @@ function Stepper({ current, branchId }: { current: Step; branchId?: string }) {
           <>
             <span
               className={`flex size-6 items-center justify-center rounded-full text-xs ${
-                active || done ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800'
+                active || done
+                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                  : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800'
               }`}
             >
               {done ? '✓' : index + 1}
             </span>
-            <span className={active ? 'font-medium' : 'text-zinc-600 dark:text-zinc-400'}>{step.label}</span>
+            <span className={active ? 'font-medium' : 'text-zinc-600 dark:text-zinc-400'}>
+              {step.label}
+            </span>
           </>
         );
         return (
           <li key={step.key} className="flex items-center gap-2">
             {branchId && step.key !== 'branch' ? (
-              <Link href={`/dashboard/setup?branch=${branchId}&step=${step.key}`} className="flex items-center gap-2" aria-current={active ? 'step' : undefined}>
+              <Link
+                href={`/dashboard/setup?branch=${branchId}&step=${step.key}`}
+                className="flex items-center gap-2"
+                aria-current={active ? 'step' : undefined}
+              >
                 {label}
               </Link>
             ) : (
@@ -77,7 +85,8 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
   const query = await searchParams;
   const branchId = typeof query.branch === 'string' ? query.branch : undefined;
   const requested = typeof query.step === 'string' ? query.step : 'floors';
-  const step: Step = branchId && STEPS.some((s) => s.key === requested) ? (requested as Step) : 'branch';
+  const step: Step =
+    branchId && STEPS.some((s) => s.key === requested) ? (requested as Step) : 'branch';
 
   if (!can.editLayout(user.role)) {
     return (
@@ -98,11 +107,15 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
             <ul className="flex flex-col gap-2 text-sm">
               {branches.map((branch) => (
                 <li key={branch.id}>
-                  <Link href={`/dashboard/setup?branch=${branch.id}&step=floors`} className="font-medium underline underline-offset-4">
+                  <Link
+                    href={`/dashboard/setup?branch=${branch.id}&step=floors`}
+                    className="font-medium underline underline-offset-4"
+                  >
                     {branch.name}
                   </Link>{' '}
                   <span className="text-zinc-500">
-                    · {branch.counts.seats} seats, {branch.counts.shifts} shifts, {branch.counts.plans} plans
+                    · {branch.counts.seats} seats, {branch.counts.shifts} shifts,{' '}
+                    {branch.counts.plans} plans
                   </span>
                 </li>
               ))}
@@ -126,14 +139,19 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
       <div>
         <h1 className="text-2xl font-semibold">Set up {branch.name}</h1>
         <p className="text-sm text-zinc-500">
-          {branch.counts.floors} floors · {branch.counts.seats} seats · {branch.counts.shifts} shifts · {branch.counts.plans} plans
+          {branch.counts.floors} floors · {branch.counts.seats} seats · {branch.counts.shifts}{' '}
+          shifts · {branch.counts.plans} plans
         </p>
       </div>
       <Stepper current={step} branchId={branch.id} />
       {step === 'floors' && <FloorsStep branchId={branch.id} next={`${base}&step=shifts`} />}
       {step === 'shifts' && <ShiftsStep branchId={branch.id} next={`${base}&step=plans`} />}
       {step === 'plans' && (
-        <PlansStep branchId={branch.id} canSetPrices={can.setPrices(user.role)} done={`/dashboard/branches/${branch.id}/floors`} />
+        <PlansStep
+          branchId={branch.id}
+          canSetPrices={can.setPrices(user.role)}
+          done={`/dashboard/branches/${branch.id}/floors`}
+        />
       )}
     </div>
   );
@@ -148,15 +166,25 @@ async function FloorsStep({ branchId, next }: { branchId: string; next: string }
           <ul className="text-sm">
             {floors.map((floor) => (
               <li key={floor.id}>
-                <span className="font-medium">{floor.name}</span> · {floor.rows} × {floor.cols} grid · {floor.seats.length} seats
+                <span className="font-medium">{floor.name}</span> · {floor.rows} × {floor.cols} grid
+                · {floor.seats.length} seats
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-zinc-500">Fine-tune seats (AC, cabins, lockers, aisles) on the branch’s Floors page later.</p>
+          <p className="mt-2 text-xs text-zinc-500">
+            Fine-tune seats (AC, cabins, lockers, aisles) on the branch’s Floors page later.
+          </p>
         </Card>
       )}
-      <Card title={floors.length ? 'Add another floor or hall' : 'Step 2: a floor or hall and its seats'}>
-        <AddFloorForm branchId={branchId} suggestedName={floors.length ? `Floor ${floors.length + 1}` : 'Ground floor'} />
+      <Card
+        title={
+          floors.length ? 'Add another floor or hall' : 'Step 2: a floor or hall and its seats'
+        }
+      >
+        <AddFloorForm
+          branchId={branchId}
+          suggestedName={floors.length ? `Floor ${floors.length + 1}` : 'Ground floor'}
+        />
       </Card>
       {floors.length > 0 && <NextLink href={next}>Next: shifts →</NextLink>}
     </>
@@ -183,7 +211,15 @@ async function ShiftsStep({ branchId, next }: { branchId: string; next: string }
   );
 }
 
-async function PlansStep({ branchId, canSetPrices, done }: { branchId: string; canSetPrices: boolean; done: string }) {
+async function PlansStep({
+  branchId,
+  canSetPrices,
+  done,
+}: {
+  branchId: string;
+  canSetPrices: boolean;
+  done: string;
+}) {
   const [plans, shifts] = await Promise.all([getPlans(branchId), getShifts(branchId)]);
   return (
     <>
@@ -193,7 +229,9 @@ async function PlansStep({ branchId, canSetPrices, done }: { branchId: string; c
         </Card>
       ) : (
         <Card title="Step 4: plans and fees">
-          <p className="text-sm text-zinc-600">Only the owner sets prices. Ask the owner to add plans.</p>
+          <p className="text-sm text-zinc-600">
+            Only the owner sets prices. Ask the owner to add plans.
+          </p>
         </Card>
       )}
       {plans.length > 0 && (

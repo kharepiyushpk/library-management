@@ -12,7 +12,9 @@ export function toAuthUser(user: User): AuthUser {
   };
 }
 
-export function toStaffMember(user: User & { branches: { branchId: string }[] }): StaffMember {
+export function toStaffMember(
+  user: User & { branches: { branchId: string }[] },
+): StaffMember {
   return {
     ...toAuthUser(user),
     isActive: user.isActive,

@@ -6,7 +6,13 @@ import { Button } from '@/components/ui/button';
 import { setStaffBranchesAction } from './actions';
 
 /** Owner only: tick the branches a manager or staff member works at. */
-export function BranchAssignForm({ member, branches }: { member: StaffMember; branches: BranchSummary[] }) {
+export function BranchAssignForm({
+  member,
+  branches,
+}: {
+  member: StaffMember;
+  branches: BranchSummary[];
+}) {
   const [state, action, pending] = useActionState(setStaffBranchesAction.bind(null, member.id), {});
   return (
     <form action={action} className="flex flex-col gap-1">
@@ -25,7 +31,12 @@ export function BranchAssignForm({ member, branches }: { member: StaffMember; br
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <Button type="submit" variant="secondary" className="px-2 py-0.5 text-xs" disabled={pending}>
+        <Button
+          type="submit"
+          variant="secondary"
+          className="px-2 py-0.5 text-xs"
+          disabled={pending}
+        >
           Save branches
         </Button>
         {state.error && <span className="text-xs text-red-600">{state.error}</span>}

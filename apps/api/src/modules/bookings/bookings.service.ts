@@ -27,6 +27,7 @@ import type {
   Student,
 } from '../../generated/prisma/client.js';
 import { BranchAccess } from '../branches/branch-access.service.js';
+import { FeesService } from '../fees/fees.service.js';
 import { toSeat } from '../floors/floor-mapper.js';
 import { toShift } from '../shifts/shift-mapper.js';
 import {
@@ -71,6 +72,7 @@ export class BookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: BranchAccess,
+    private readonly fees: FeesService,
   ) {}
 
   async create(
@@ -119,21 +121,38 @@ export class BookingsService {
       plan.branchId,
     );
 
-    return this.insert(tx, actor, {
+    const endDate = planEndDate(
+      request.startDate,
+      plan.durationUnit,
+      plan.durationCount,
+    );
+    const booking = await this.insert(tx, actor, {
       studentId: student.id,
       branchId: plan.branchId,
       seatId: seat.id,
       shiftId: plan.shiftId,
       planId: plan.id,
       startDate: request.startDate,
-      endDate: planEndDate(
-        request.startDate,
-        plan.durationUnit,
-        plan.durationCount,
-      ),
+      endDate,
       startMinute: plan.shift.startMinute,
       endMinute: plan.shift.endMinute,
     });
+    // Every new plan period is billed; seat changes and swaps (continuations) are not.
+    await this.fees.invoiceNewBooking(
+      tx,
+      actor,
+      {
+        id: booking.id,
+        studentId: student.id,
+        studentName: student.name,
+        branchId: plan.branchId,
+        startDate: request.startDate,
+        endDate,
+      },
+      plan,
+      seat,
+    );
+    return booking;
   }
 
   /**
@@ -256,20 +275,44 @@ export class BookingsService {
     const booking = await this.findBooking(actor, id);
     if (booking.status === 'CANCELLED')
       throw new ConflictException('This booking is already cancelled');
-    const updated = await this.prisma.booking.update({
-      where: { id },
-      data: { status: 'CANCELLED', endedReason: 'CANCELLED' },
-      include: BOOKING_INCLUDE,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.booking.update({
+        where: { id },
+        data: { status: 'CANCELLED', endedReason: 'CANCELLED' },
+        include: BOOKING_INCLUDE,
+      });
+      await this.fees.voidUnpaidForBookings(
+        tx,
+        actor,
+        [id],
+        'Booking cancelled',
+      );
+      return row;
     });
     return toBooking(updated);
   }
 
   /** A student leaves on `today`: later bookings are cancelled, running ones end today. */
-  async endForLeaving(tx: Tx, studentId: string, today: string): Promise<void> {
-    await tx.booking.updateMany({
+  async endForLeaving(
+    tx: Tx,
+    actor: AuthUser,
+    studentId: string,
+    today: string,
+  ): Promise<void> {
+    const later = await tx.booking.findMany({
       where: { studentId, ...COUNTED, startDate: { gt: toDbDate(today) } },
+      select: { id: true },
+    });
+    await tx.booking.updateMany({
+      where: { id: { in: later.map((b) => b.id) } },
       data: { status: 'CANCELLED', endedReason: 'LEFT' },
     });
+    await this.fees.voidUnpaidForBookings(
+      tx,
+      actor,
+      later.map((b) => b.id),
+      'Student left before this booking started',
+    );
     await tx.booking.updateMany({
       where: {
         studentId,

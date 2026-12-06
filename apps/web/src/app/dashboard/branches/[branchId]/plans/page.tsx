@@ -8,7 +8,9 @@ import { getPlans, getShifts } from '@/lib/setup-data';
 
 export const metadata: Metadata = { title: 'Plans & fees · Library Management' };
 
-export default async function PlansPage({ params }: PageProps<'/dashboard/branches/[branchId]/plans'>) {
+export default async function PlansPage({
+  params,
+}: PageProps<'/dashboard/branches/[branchId]/plans'>) {
   const { branchId } = await params;
   const { user } = await requireSession();
   const [plans, shifts] = await Promise.all([getPlans(branchId), getShifts(branchId)]);

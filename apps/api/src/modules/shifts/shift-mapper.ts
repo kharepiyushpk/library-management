@@ -1,4 +1,8 @@
-import { formatTime, shiftDurationMinutes, type Shift as ShiftDto } from '@libms/shared';
+import {
+  formatTime,
+  shiftDurationMinutes,
+  type Shift as ShiftDto,
+} from '@libms/shared';
 import type { Shift } from '../../generated/prisma/client.js';
 
 export function toShift(shift: Shift): ShiftDto {

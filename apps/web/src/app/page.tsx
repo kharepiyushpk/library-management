@@ -37,7 +37,10 @@ export default function Home() {
           >
             Create account
           </Link>
-          <Link href="/login" className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700">
+          <Link
+            href="/login"
+            className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700"
+          >
             Log in
           </Link>
         </div>

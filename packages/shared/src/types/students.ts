@@ -44,6 +44,8 @@ export interface StudentSummary {
   /** The booking covering today, else the next one, else the last one. */
   currentBooking: Booking | null;
   joinedOn: string;
+  /** Fees still to pay across open invoices. */
+  duePaise: number;
 }
 
 export interface Student extends StudentSummary {

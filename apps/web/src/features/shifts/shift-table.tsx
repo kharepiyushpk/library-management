@@ -30,7 +30,10 @@ export function ShiftTable({ shifts, canEdit }: { shifts: Shift[]; canEdit: bool
             <th className="py-2 pr-4 font-medium">Shift</th>
             <th className="py-2 pr-4 font-medium">Time</th>
             <th className="py-2 pr-4 font-medium">Length</th>
-            <th className="py-2 pr-4 font-medium" title="A seat sold for one of these cannot be sold for the other">
+            <th
+              className="py-2 pr-4 font-medium"
+              title="A seat sold for one of these cannot be sold for the other"
+            >
               Clashes with
             </th>
             <th className="py-2 pr-4 font-medium">Status</th>
@@ -39,7 +42,9 @@ export function ShiftTable({ shifts, canEdit }: { shifts: Shift[]; canEdit: bool
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
           {shifts.map((shift) => {
-            const clashes = shifts.filter((other) => other.id !== shift.id && shiftsOverlap(shift, other));
+            const clashes = shifts.filter(
+              (other) => other.id !== shift.id && shiftsOverlap(shift, other),
+            );
             return (
               <tr key={shift.id} className={shift.isActive ? '' : 'text-zinc-400'}>
                 <td className="py-3 pr-4 font-medium">{shift.name}</td>
@@ -66,7 +71,8 @@ export function ShiftTable({ shifts, canEdit }: { shifts: Shift[]; canEdit: bool
                       className="px-2 py-1 text-xs"
                       disabled={pending}
                       onClick={() => {
-                        if (window.confirm(`Delete the ${shift.name} shift?`)) run(() => deleteShiftAction(shift.id));
+                        if (window.confirm(`Delete the ${shift.name} shift?`))
+                          run(() => deleteShiftAction(shift.id));
                       }}
                     >
                       Delete

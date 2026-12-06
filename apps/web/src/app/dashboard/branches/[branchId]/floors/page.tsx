@@ -9,7 +9,9 @@ import { getFloors } from '@/lib/setup-data';
 
 export const metadata: Metadata = { title: 'Floors & seats · Library Management' };
 
-export default async function FloorsPage({ params }: PageProps<'/dashboard/branches/[branchId]/floors'>) {
+export default async function FloorsPage({
+  params,
+}: PageProps<'/dashboard/branches/[branchId]/floors'>) {
   const { branchId } = await params;
   const { user } = await requireSession();
   const floors = await getFloors(branchId);
@@ -17,7 +19,9 @@ export default async function FloorsPage({ params }: PageProps<'/dashboard/branc
 
   return (
     <div className="flex flex-col gap-6">
-      {floors.length === 0 && !canEdit && <p className="text-sm text-zinc-500">No floors set up yet.</p>}
+      {floors.length === 0 && !canEdit && (
+        <p className="text-sm text-zinc-500">No floors set up yet.</p>
+      )}
       {floors.map((floor) => (
         <Card key={floor.id} title={floor.name}>
           <div className="flex flex-col gap-5">
@@ -28,7 +32,10 @@ export default async function FloorsPage({ params }: PageProps<'/dashboard/branc
       ))}
       {canEdit && (
         <Card title={floors.length ? 'Add another floor or hall' : 'Add a floor or hall'}>
-          <AddFloorForm branchId={branchId} suggestedName={floors.length ? `Floor ${floors.length + 1}` : 'Ground floor'} />
+          <AddFloorForm
+            branchId={branchId}
+            suggestedName={floors.length ? `Floor ${floors.length + 1}` : 'Ground floor'}
+          />
         </Card>
       )}
     </div>

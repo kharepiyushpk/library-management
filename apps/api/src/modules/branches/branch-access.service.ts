@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { AuthUser } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import type { Branch, Prisma } from '../../generated/prisma/client.js';
@@ -24,20 +28,28 @@ export class BranchAccess {
   }
 
   /** The branch, if it is in the caller's library and the caller may act on it at `level`; else 404/403. */
-  async require(actor: AuthUser, branchId: string, level: BranchAccessLevel): Promise<Branch> {
+  async require(
+    actor: AuthUser,
+    branchId: string,
+    level: BranchAccessLevel,
+  ): Promise<Branch> {
     const branch = await this.prisma.branch.findFirst({
       where: { id: branchId, libraryId: actor.libraryId },
     });
     if (!branch) throw new NotFoundException('Branch not found');
     if (actor.role === 'OWNER') return branch;
 
-    if (level === 'owner') throw new ForbiddenException('Only the owner can do this');
+    if (level === 'owner')
+      throw new ForbiddenException('Only the owner can do this');
     const assigned = await this.prisma.userBranch.findUnique({
       where: { userId_branchId: { userId: actor.id, branchId } },
     });
-    if (!assigned) throw new ForbiddenException('You are not assigned to this branch');
+    if (!assigned)
+      throw new ForbiddenException('You are not assigned to this branch');
     if (level === 'layout' && actor.role !== 'MANAGER') {
-      throw new ForbiddenException('Only the owner or a manager can change this');
+      throw new ForbiddenException(
+        'Only the owner or a manager can change this',
+      );
     }
     return branch;
   }

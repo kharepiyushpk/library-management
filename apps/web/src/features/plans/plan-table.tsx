@@ -66,7 +66,9 @@ export function PlanTable({ plans, canEdit }: { plans: Plan[]; canEdit: boolean 
               </td>
               <td className="py-3 pr-4">{plan.shiftName}</td>
               <td className="py-3 pr-4">{duration(plan)}</td>
-              <td className="py-3 pr-4">{canEdit ? <PriceForm plan={plan} /> : formatRupees(plan.pricePaise)}</td>
+              <td className="py-3 pr-4">
+                {canEdit ? <PriceForm plan={plan} /> : formatRupees(plan.pricePaise)}
+              </td>
               <td className="py-3 pr-4">{money(plan.admissionFeePaise)}</td>
               <td className="py-3 pr-4">{money(plan.securityDepositPaise)}</td>
               <td className="py-3 pr-4">{money(plan.lockerFeePaise)}</td>
@@ -87,7 +89,8 @@ export function PlanTable({ plans, canEdit }: { plans: Plan[]; canEdit: boolean 
                     className="px-2 py-1 text-xs"
                     disabled={pending}
                     onClick={() => {
-                      if (window.confirm(`Delete ${plan.name}?`)) run(() => deletePlanAction(plan.id));
+                      if (window.confirm(`Delete ${plan.name}?`))
+                        run(() => deletePlanAction(plan.id));
                     }}
                   >
                     Delete

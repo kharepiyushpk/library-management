@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import {
   createShiftSchema,
@@ -29,7 +39,8 @@ export class ShiftsController {
   async create(
     @CurrentUser() user: AuthUser,
     @Param('branchId', { schema: idParam }) branchId: string,
-    @Body({ schema: createShiftSchema }) body: z.output<typeof createShiftSchema>,
+    @Body({ schema: createShiftSchema })
+    body: z.output<typeof createShiftSchema>,
   ): Promise<Shift> {
     const [shift] = await this.shifts.create(user, branchId, [body]);
     return shift!;
@@ -39,7 +50,8 @@ export class ShiftsController {
   createMany(
     @CurrentUser() user: AuthUser,
     @Param('branchId', { schema: idParam }) branchId: string,
-    @Body({ schema: createShiftsSchema }) body: z.output<typeof createShiftsSchema>,
+    @Body({ schema: createShiftsSchema })
+    body: z.output<typeof createShiftsSchema>,
   ): Promise<Shift[]> {
     return this.shifts.create(user, branchId, body.shifts);
   }
@@ -48,14 +60,18 @@ export class ShiftsController {
   update(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idParam }) id: string,
-    @Body({ schema: updateShiftSchema }) body: z.output<typeof updateShiftSchema>,
+    @Body({ schema: updateShiftSchema })
+    body: z.output<typeof updateShiftSchema>,
   ): Promise<Shift> {
     return this.shifts.update(user, id, body);
   }
 
   @Delete('shifts/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@CurrentUser() user: AuthUser, @Param('id', { schema: idParam }) id: string): Promise<void> {
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: idParam }) id: string,
+  ): Promise<void> {
     await this.shifts.remove(user, id);
   }
 }

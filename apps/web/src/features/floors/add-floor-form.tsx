@@ -9,7 +9,13 @@ import { SelectField, TextField } from '@/components/ui/field';
 import { createFloorAction } from './actions';
 
 /** Adds a floor and fills its grid with numbered seats (the seat-grid generator). */
-export function AddFloorForm({ branchId, suggestedName = 'Ground floor' }: { branchId: string; suggestedName?: string }) {
+export function AddFloorForm({
+  branchId,
+  suggestedName = 'Ground floor',
+}: {
+  branchId: string;
+  suggestedName?: string;
+}) {
   const [state, action, pending] = useActionState(createFloorAction.bind(null, branchId), {});
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
@@ -26,7 +32,13 @@ export function AddFloorForm({ branchId, suggestedName = 'Ground floor' }: { bra
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.success && <Alert kind="success">{state.success}</Alert>}
       </div>
-      <TextField label="Floor / hall name" name="name" defaultValue={v.name ?? suggestedName} errors={e.name} required />
+      <TextField
+        label="Floor / hall name"
+        name="name"
+        defaultValue={v.name ?? suggestedName}
+        errors={e.name}
+        required
+      />
       <TextField
         label="Rows"
         name="rows"
@@ -67,7 +79,12 @@ export function AddFloorForm({ branchId, suggestedName = 'Ground floor' }: { bra
         onChange={(event) => setStart(event.target.value)}
         errors={e.startNumber}
       />
-      <SelectField label="Seat type" name="seatType" defaultValue={v.seatType ?? 'REGULAR'} errors={e.seatType}>
+      <SelectField
+        label="Seat type"
+        name="seatType"
+        defaultValue={v.seatType ?? 'REGULAR'}
+        errors={e.seatType}
+      >
         <option value="REGULAR">Regular desk</option>
         <option value="CABIN">Cabin</option>
       </SelectField>

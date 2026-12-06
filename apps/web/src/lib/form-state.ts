@@ -15,7 +15,8 @@ export interface FormState {
 export function formValues(formData: FormData, omit: string[] = []): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
-    if (typeof value === 'string' && !omit.includes(key) && !key.startsWith('$')) values[key] = value;
+    if (typeof value === 'string' && !omit.includes(key) && !key.startsWith('$'))
+      values[key] = value;
   }
   return values;
 }

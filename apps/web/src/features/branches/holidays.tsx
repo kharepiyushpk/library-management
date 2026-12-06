@@ -7,9 +7,23 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { addHolidayAction, removeHolidayAction } from './actions';
 
-const dateFormat = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dateFormat = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
-export function Holidays({ branchId, holidays, canEdit }: { branchId: string; holidays: Holiday[]; canEdit: boolean }) {
+export function Holidays({
+  branchId,
+  holidays,
+  canEdit,
+}: {
+  branchId: string;
+  holidays: Holiday[];
+  canEdit: boolean;
+}) {
   const [state, action, pending] = useActionState(addHolidayAction.bind(null, branchId), {});
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
@@ -22,7 +36,8 @@ export function Holidays({ branchId, holidays, canEdit }: { branchId: string; ho
           {holidays.map((holiday) => (
             <li key={holiday.id} className="flex items-center justify-between py-2">
               <span>
-                <span className="font-medium">{dateFormat.format(new Date(holiday.date))}</span> · {holiday.name}
+                <span className="font-medium">{dateFormat.format(new Date(holiday.date))}</span> ·{' '}
+                {holiday.name}
               </span>
               {canEdit && (
                 <form action={removeHolidayAction.bind(null, holiday.id)}>
@@ -37,8 +52,22 @@ export function Holidays({ branchId, holidays, canEdit }: { branchId: string; ho
       )}
       {canEdit && (
         <form action={action} className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
-          <TextField label="Date" name="date" type="date" defaultValue={v.date} errors={e.date} required />
-          <TextField label="Occasion" name="name" defaultValue={v.name} errors={e.name} placeholder="Diwali" required />
+          <TextField
+            label="Date"
+            name="date"
+            type="date"
+            defaultValue={v.date}
+            errors={e.date}
+            required
+          />
+          <TextField
+            label="Occasion"
+            name="name"
+            defaultValue={v.name}
+            errors={e.name}
+            placeholder="Diwali"
+            required
+          />
           <Button type="submit" disabled={pending}>
             Add holiday
           </Button>

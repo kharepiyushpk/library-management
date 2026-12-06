@@ -30,7 +30,12 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         {state.error && <Alert kind="error">{state.error}</Alert>}
         {state.success && <Alert kind="success">{state.success}</Alert>}
       </div>
-      <SelectField label="Shift" name="shiftId" defaultValue={v.shiftId ?? activeShifts[0]!.id} errors={e.shiftId}>
+      <SelectField
+        label="Shift"
+        name="shiftId"
+        defaultValue={v.shiftId ?? activeShifts[0]!.id}
+        errors={e.shiftId}
+      >
         {activeShifts.map((shift) => (
           <option key={shift.id} value={shift.id}>
             {shift.name} ({formatShiftRange(shift)})
@@ -46,11 +51,23 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         errors={e.durationCount}
         required
       />
-      <SelectField label="Unit" name="durationUnit" defaultValue={v.durationUnit ?? 'MONTH'} errors={e.durationUnit}>
+      <SelectField
+        label="Unit"
+        name="durationUnit"
+        defaultValue={v.durationUnit ?? 'MONTH'}
+        errors={e.durationUnit}
+      >
         <option value="MONTH">Months</option>
         <option value="DAY">Days</option>
       </SelectField>
-      <TextField label="Price (₹)" name="price" inputMode="decimal" defaultValue={v.price} errors={e.price} required />
+      <TextField
+        label="Price (₹)"
+        name="price"
+        inputMode="decimal"
+        defaultValue={v.price}
+        errors={e.price}
+        required
+      />
       <TextField
         label="Admission fee (₹)"
         name="admissionFee"

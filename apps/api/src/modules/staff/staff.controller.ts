@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import {
   createStaffSchema,
@@ -26,7 +35,8 @@ export class StaffController {
   @Post()
   create(
     @CurrentUser() user: AuthUser,
-    @Body({ schema: createStaffSchema }) body: z.output<typeof createStaffSchema>,
+    @Body({ schema: createStaffSchema })
+    body: z.output<typeof createStaffSchema>,
   ): Promise<StaffMember> {
     return this.staff.create(user, body);
   }
@@ -35,7 +45,8 @@ export class StaffController {
   update(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idSchema }) id: string,
-    @Body({ schema: updateStaffSchema }) body: z.output<typeof updateStaffSchema>,
+    @Body({ schema: updateStaffSchema })
+    body: z.output<typeof updateStaffSchema>,
   ): Promise<StaffMember> {
     return this.staff.update(user, id, body);
   }
@@ -45,7 +56,8 @@ export class StaffController {
   async resetPassword(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idSchema }) id: string,
-    @Body({ schema: resetStaffPasswordSchema }) body: z.output<typeof resetStaffPasswordSchema>,
+    @Body({ schema: resetStaffPasswordSchema })
+    body: z.output<typeof resetStaffPasswordSchema>,
   ): Promise<void> {
     await this.staff.resetPassword(user, id, body.newPassword);
   }
@@ -55,7 +67,8 @@ export class StaffController {
   setBranches(
     @CurrentUser() user: AuthUser,
     @Param('id', { schema: idSchema }) id: string,
-    @Body({ schema: setStaffBranchesSchema }) body: z.output<typeof setStaffBranchesSchema>,
+    @Body({ schema: setStaffBranchesSchema })
+    body: z.output<typeof setStaffBranchesSchema>,
   ): Promise<StaffMember> {
     return this.staff.setBranches(user, id, body.branchIds);
   }

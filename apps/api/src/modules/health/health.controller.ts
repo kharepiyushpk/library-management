@@ -11,7 +11,9 @@ export class HealthController {
   @Public()
   @Get()
   @HttpCode(HttpStatus.OK)
-  async check(@Res({ passthrough: true }) res: Response): Promise<HealthResponse> {
+  async check(
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<HealthResponse> {
     let database: HealthResponse['database'] = 'up';
     try {
       await this.prisma.$queryRaw`SELECT 1`;

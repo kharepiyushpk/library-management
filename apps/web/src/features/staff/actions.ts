@@ -9,7 +9,9 @@ import { getAccessToken } from '@/lib/session';
 export async function createStaffAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData, ['password']);
   // Branch ticks repeat the name, so read them all; send them only if the form showed branches.
-  const branchIds = formData.has('$branches') ? formData.getAll('branchIds').map(String) : undefined;
+  const branchIds = formData.has('$branches')
+    ? formData.getAll('branchIds').map(String)
+    : undefined;
   const parsed = createStaffSchema.safeParse({ ...formValues(formData), branchIds });
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
 
@@ -22,10 +24,18 @@ export async function createStaffAction(_prev: FormState, formData: FormData): P
   return { success: `${parsed.data.name} can now log in.` };
 }
 
-export async function setStaffBranchesAction(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
+export async function setStaffBranchesAction(
+  id: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   const branchIds = formData.getAll('branchIds').map(String);
   try {
-    await apiFetch(`/staff/${id}/branches`, { method: 'PATCH', token: await getAccessToken(), body: { branchIds } });
+    await apiFetch(`/staff/${id}/branches`, {
+      method: 'PATCH',
+      token: await getAccessToken(),
+      body: { branchIds },
+    });
   } catch (error) {
     return { error: messageOf(error) };
   }
@@ -34,7 +44,11 @@ export async function setStaffBranchesAction(id: string, _prev: FormState, formD
 }
 
 export async function setStaffActiveAction(id: string, isActive: boolean): Promise<void> {
-  await apiFetch(`/staff/${id}`, { method: 'PATCH', token: await getAccessToken(), body: { isActive } });
+  await apiFetch(`/staff/${id}`, {
+    method: 'PATCH',
+    token: await getAccessToken(),
+    body: { isActive },
+  });
   refresh();
 }
 

@@ -4,8 +4,10 @@ const LINKS = [
   { href: '/dashboard', label: 'Overview' },
   { href: '/dashboard/students', label: 'Students' },
   { href: '/dashboard/seat-map', label: 'Seat map' },
+  { href: '/dashboard/fees', label: 'Fees' },
   { href: '/dashboard/branches', label: 'Branches' },
   { href: '/dashboard/staff', label: 'Staff' },
+  { href: '/dashboard/activity', label: 'Activity log' },
   { href: '/dashboard/account', label: 'My account' },
 ] as const;
 
