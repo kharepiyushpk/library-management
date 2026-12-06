@@ -1,6 +1,8 @@
 import 'server-only';
 import type { HealthResponse } from '@libms/shared';
+import { headers as requestHeaders } from 'next/headers';
 import { API_URL } from './auth-cookies';
+import { clientIpFrom, internalHeaders } from './client-ip';
 
 export class ApiError extends Error {
   constructor(
@@ -19,6 +21,7 @@ interface ApiOptions {
 
 /** Calls the NestJS API from the server. Throws ApiError with the API's message on 4xx/5xx. */
 export async function apiFetch<T>(path: string, { method = 'GET', token, body }: ApiOptions = {}): Promise<T> {
+  const clientIp = clientIpFrom(await requestHeaders());
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api${path}`, {
@@ -26,6 +29,7 @@ export async function apiFetch<T>(path: string, { method = 'GET', token, body }:
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...internalHeaders(clientIp),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });

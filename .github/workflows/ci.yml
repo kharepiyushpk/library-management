@@ -40,3 +40,11 @@ jobs:
       - run: pnpm test
       - run: pnpm test:e2e
       - run: pnpm build
+
+  docker:
+    # The images Northflank builds: fail here instead of at deploy time.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f apps/api/Dockerfile -t libms-api:ci .
+      - run: docker build -f apps/web/Dockerfile -t libms-web:ci .

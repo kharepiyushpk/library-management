@@ -6,6 +6,7 @@ import {
   accessMaxAge,
   cookieOptions,
 } from './lib/auth-cookies';
+import { clientIpFrom } from './lib/client-ip';
 import { refreshOnce } from './lib/refresh-once';
 
 /**
@@ -27,7 +28,7 @@ export async function proxy(request: NextRequest) {
   if (access) return NextResponse.next();
   if (!refresh) return NextResponse.redirect(new URL('/login', request.url));
 
-  const tokens = await refreshOnce(refresh);
+  const tokens = await refreshOnce(refresh, clientIpFrom(request.headers));
   if (!tokens) {
     const response = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.delete(ACCESS_COOKIE);

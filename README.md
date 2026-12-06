@@ -13,6 +13,7 @@ Multi-tenant software for self-study libraries (reading rooms): seats, shifts, s
 | --- | --- | --- |
 | 0 — Foundation | Monorepo, database, health check, CI | Done |
 | 1 — Auth and tenancy | Signup, login, tokens, staff logins, roles, tenant isolation | Done |
+| Deploy prep | Dockerfiles, Northflank guide, per-user rate limit behind the web server | Done |
 | 2 — Library setup | Branches, floors, seats, shifts, plans | Next |
 
 ## Folder structure
@@ -28,7 +29,9 @@ apps/
       common/               decorators, guards, utils shared by modules
       modules/<feature>/    one folder per feature: auth, staff, health, ...
       generated/            Prisma client (generated, not committed)
+    Dockerfile              production image (runs migrations, then the API)
   web/                      Next.js 16 app (port 3000)
+    Dockerfile              production image (Next.js standalone server)
     src/
       app/                  routes: /, /login, /signup, /dashboard/...
       components/ui|layout  reusable UI pieces
@@ -40,7 +43,8 @@ packages/
 tests/
   helpers/                  test app, fixtures, env loading
   sprint-00/, sprint-01/    tests per sprint (*.unit.test.ts, *.e2e.test.ts)
-.github/workflows/ci.yml    CI on every push
+docs/deployment/            deployment guides (northflank.md)
+.github/workflows/ci.yml    CI on every push (checks + Docker image builds)
 ```
 
 ## Requirements
@@ -50,8 +54,8 @@ Node.js 26, pnpm 12, Docker.
 ## Setup
 
 ```bash
-cp apps/api/.env.example apps/api/.env        # then set JWT_SECRET (see the comment in the file)
-cp apps/web/.env.example apps/web/.env.local
+cp apps/api/.env.example apps/api/.env        # then set JWT_SECRET and INTERNAL_API_KEY (see comments)
+cp apps/web/.env.example apps/web/.env.local  # same INTERNAL_API_KEY as the API
 pnpm install
 pnpm db:up                                    # PostgreSQL on 5433, Redis on 6381
 pnpm db:migrate                               # apply migrations
@@ -85,7 +89,7 @@ cd apps/web && API_URL=http://localhost:4100 npx next dev --port 3100
 | PATCH | /api/staff/:id | owner, manager | rename, change role, enable/disable |
 | POST | /api/staff/:id/reset-password | owner, manager | set a new password, signs them out |
 
-Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per IP (default 10).
+Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per user IP (default 10). Because the web server calls the API for every user, it sends the user's IP in `x-client-ip` with the shared `INTERNAL_API_KEY`; the API trusts that header only when the key matches.
 
 ## How login works
 
@@ -93,6 +97,21 @@ Login, signup and refresh are limited to `AUTH_RATE_LIMIT` calls per minute per 
 - The web app keeps both tokens in httpOnly cookies. `src/proxy.ts` refreshes the access token when it expires; `lib/refresh-once.ts` makes parallel requests share one refresh so the API never sees a token twice.
 - Every API route needs a signed-in user unless marked `@Public()`. Every query filters by the user's `libraryId`, so libraries never see each other's data (covered by e2e tests).
 - OTP login is planned for Sprint 9.
+
+## Deployment (Northflank)
+
+Step-by-step guide: [docs/deployment/northflank.md](docs/deployment/northflank.md). In short:
+
+- `libms-api` service from `apps/api/Dockerfile` (port 4000, private) — runs `prisma migrate deploy` on start.
+- `libms-web` service from `apps/web/Dockerfile` (port 3000, public HTTPS), `API_URL` = API's private address.
+- PostgreSQL addon (or Neon) as `DATABASE_URL`; same `INTERNAL_API_KEY` on both services.
+
+Build and run the images locally:
+
+```bash
+docker build -f apps/api/Dockerfile -t libms-api .
+docker build -f apps/web/Dockerfile -t libms-web .
+```
 
 ## Checks
 

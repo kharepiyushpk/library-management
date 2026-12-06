@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ClientIpThrottlerGuard } from '../../common/guards/client-ip-throttler.guard.js';
 import {
   changePasswordSchema,
   loginSchema,
@@ -19,14 +19,14 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ClientIpThrottlerGuard)
   @Post('signup')
   signup(@Body({ schema: signupSchema }) body: z.output<typeof signupSchema>): Promise<AuthResponse> {
     return this.auth.signup(body);
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ClientIpThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   login(@Body({ schema: loginSchema }) body: z.output<typeof loginSchema>): Promise<AuthResponse> {
@@ -34,7 +34,7 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ClientIpThrottlerGuard)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   refresh(@Body({ schema: refreshSchema }) body: z.output<typeof refreshSchema>): Promise<AuthTokens> {
