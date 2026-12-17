@@ -9,3 +9,6 @@ allowBuilds:
   sharp: false
   msgpackr-extract: false
   unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - read-excel-file@9.3.29

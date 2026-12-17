@@ -6,8 +6,12 @@ import {
   listStudentsQuerySchema,
   type StudentFilter,
 } from '@libms/shared';
+import { buttonClass } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { StudentTable } from '@/features/students/student-table';
+import { can } from '@/lib/roles';
+import { requireSession } from '@/lib/session';
 import { getBranches, getShifts } from '@/lib/setup-data';
 import { getStudents } from '@/lib/student-data';
 
@@ -18,7 +22,7 @@ const one = (value: string | string[] | undefined) =>
 
 export default async function StudentsPage({ searchParams }: PageProps<'/dashboard/students'>) {
   const params = await searchParams;
-  const branches = await getBranches();
+  const [{ user }, branches] = await Promise.all([requireSession(), getBranches()]);
   // With one branch it is always that one, so the shift filter shows straight away.
   const branchId = branches.some((b) => b.id === one(params.branch))
     ? one(params.branch)
@@ -56,15 +60,24 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Students</h1>
-        <Link
-          href={`/dashboard/students/new${branchId ? `?branch=${branchId}` : ''}`}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900"
-        >
-          Admit a student
-        </Link>
-      </div>
+      <PageHeader
+        title="Students"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {can.importStudents(user.role) && (
+              <Link href="/dashboard/students/import" className={buttonClass('secondary')}>
+                Import from Excel
+              </Link>
+            )}
+            <Link
+              href={`/dashboard/students/new${branchId ? `?branch=${branchId}` : ''}`}
+              className={buttonClass()}
+            >
+              Admit a student
+            </Link>
+          </div>
+        }
+      />
 
       <Card>
         <form className="flex flex-wrap items-end gap-3" action="/dashboard/students">

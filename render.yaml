@@ -55,6 +55,9 @@ services:
       # Neon's direct URL; set this only if DATABASE_URL is ever switched to the pooled one.
       - key: QUEUE_DATABASE_URL
         sync: false
+      # Logins (comma separated emails) that may open Platform admin: every library, suspend.
+      - key: PLATFORM_ADMIN_EMAILS
+        sync: false
 
   - type: web
     name: libms-web

@@ -17,6 +17,7 @@ import {
   type AuthUser,
   type MeResponse,
 } from '@libms/shared';
+import { PlatformAdmins } from '../../common/guards/platform-admin.guard.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { rethrowUniqueViolation } from '../../common/utils/prisma-errors.js';
 import type { Library, User } from '../../generated/prisma/client.js';
@@ -38,6 +39,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordHasher,
     private readonly tokens: TokenService,
+    private readonly admins: PlatformAdmins,
   ) {}
 
   /** Creates a new library (tenant) and its owner login, and signs the owner in. */
@@ -106,7 +108,11 @@ export class AuthService {
       where: { id: user.libraryId },
     });
     if (!library) throw new NotFoundException('Library not found');
-    return { user, library: toLibrarySummary(library) };
+    return {
+      user,
+      library: toLibrarySummary(library),
+      platformAdmin: this.admins.is(user),
+    };
   }
 
   /** Changes the password, signs out every other device, and returns fresh tokens for this one. */

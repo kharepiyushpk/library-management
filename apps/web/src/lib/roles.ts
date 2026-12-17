@@ -21,4 +21,6 @@ export const can = {
   viewMessages: (role: Role) => role === 'OWNER' || role === 'MANAGER',
   messageSettings: (role: Role) => role === 'OWNER',
   manageStaff: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+  viewReports: (role: Role) => role === 'OWNER' || role === 'MANAGER',
+  importStudents: (role: Role) => role === 'OWNER' || role === 'MANAGER',
 };

@@ -15,6 +15,8 @@ import { ShiftsModule } from './modules/shifts/shifts.module.js';
 import { FeesModule } from './modules/fees/fees.module.js';
 import { AttendanceModule } from './modules/attendance/attendance.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
 import { JobsModule } from './modules/jobs/jobs.module.js';
 import { MessagingModule } from './modules/messaging/messaging.module.js';
 import { createQueueOptions } from './modules/queue/queue.config.js';
@@ -50,6 +52,8 @@ import { StaffModule } from './modules/staff/staff.module.js';
     MessagingModule,
     AttendanceModule,
     DashboardModule,
+    ReportsModule,
+    AdminModule,
     JobsModule,
   ],
 })

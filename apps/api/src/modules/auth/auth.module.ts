@@ -1,3 +1,4 @@
+import { PlatformAdmins } from '../../common/guards/platform-admin.guard.js';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
@@ -40,7 +41,7 @@ import './authentication.types.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthProvider, PrismaRefreshTokenStore],
+  providers: [AuthService, JwtAuthProvider, PrismaRefreshTokenStore, PlatformAdmins],
   exports: [AuthService],
 })
 export class AuthModule {}

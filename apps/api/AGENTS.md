@@ -45,4 +45,8 @@ In this project:
 - Messages (`modules/messaging`) are an outbox: save a `Message` row with a `dedupeKey` (unique per library, `createManyAndReturn({ skipDuplicates: true })`), then queue a job whose id is the row id. A run may repeat safely; welcome/receipt sends go through `quietly()` and never fail the main action. Senders: `log`, `memory` (tests), `live` (WhatsApp Cloud API); a 4xx other than 429 is a `PermanentSendError` (no retry).
 - Attendance: one open visit per student is an exclusion constraint (`attendance_one_open_visit`, added by hand in the migration; Prisma does not know it).
 - Transactions that can deadlock under races (bookings, admission with a seat) go through `retryOnWriteConflict` (`common/utils/prisma-errors.ts`: P2034 / 40P01 / 40001).
+- Reports (`modules/reports`) all return the shared `Report` shape (summary, typed columns, rows, totals; money in paise) so one web table and one Excel writer (`report-xlsx.ts`, write-excel-file) serve every kind. Cap rows at `MAX_REPORT_ROWS` and set `truncated`.
+- Excel files: write with `write-excel-file/node`, read with `read-excel-file/node` (exceljs is not used: deprecated dependencies). Uploads use `FileInterceptor('file')` with a size limit.
+- Platform admin routes use `@UseGuards(PlatformAdminGuard)` (emails in `PLATFORM_ADMIN_EMAILS`), not `@Roles`. A `SUSPENDED` library is refused in `JwtAuthProvider.validate`, so its tokens stop working at once.
+- Env is read when `AppModule` is imported: a test that needs an env value sets it in `vi.hoisted`.
 - Use only stable package versions and no deprecated APIs.

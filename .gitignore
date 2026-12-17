@@ -9,8 +9,10 @@ coverage
 !.env.example
 apps/api/src/generated
 
-# README is kept local only (project owner's choice)
+# Project docs kept local only (project owner's choice), updated every sprint
 README.md
+PROJECT_STRUCTURE.md
+PROGRESS.md
 
 # TypeScript incremental build cache
 *.tsbuildinfo

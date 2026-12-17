@@ -36,8 +36,10 @@
     "bullmq": "^6.7.12",
     "dotenv": "^18.0.10",
     "pg": "^8.23.1",
+    "read-excel-file": "9.3.29",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "write-excel-file": "4.1.17",
     "zod": "^4.6.7"
   },
   "devDependencies": {

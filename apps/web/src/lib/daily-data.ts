@@ -2,10 +2,13 @@ import 'server-only';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type {
+  AdminLibrary,
   AttendanceDay,
   Dashboard,
   MessagePage,
   MessagingSettings,
+  Report,
+  ReportKind,
   StudentAttendance,
 } from '@libms/shared';
 import { ApiError, apiFetch } from './api';
@@ -44,3 +47,9 @@ export const getMessages = cache(
     load<MessagePage>(`/messages${qs({ branchId, status, kind, page, studentId })}`),
 );
 export const getMessagingSettings = cache(() => load<MessagingSettings>('/messages/settings'));
+
+export const getReport = cache(
+  (kind: ReportKind, branchId: string, from: string, to: string) =>
+    load<Report>(`/reports/${kind}${qs({ branchId, from, to })}`),
+);
+export const getAdminLibraries = cache(() => load<AdminLibrary[]>('/admin/libraries'));

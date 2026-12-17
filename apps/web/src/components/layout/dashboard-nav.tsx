@@ -26,6 +26,7 @@ const SECTIONS: { title: string; links: NavLink[] }[] = [
       { href: '/dashboard/fees', label: 'Fees', icon: 'fees' },
       { href: '/dashboard/seat-map', label: 'Seat map', icon: 'seats' },
       { href: '/dashboard/messages', label: 'Messages', icon: 'messages', roles: MANAGERS },
+      { href: '/dashboard/reports', label: 'Reports', icon: 'reports', roles: MANAGERS },
     ],
   },
   {
@@ -45,7 +46,7 @@ function isCurrent(pathname: string, href: string) {
 }
 
 /** Side menu on wide screens; a menu button on phones. */
-export function DashboardNav({ role }: { role: Role }) {
+export function DashboardNav({ role, platformAdmin = false }: { role: Role; platformAdmin?: boolean }) {
   const pathname = usePathname();
   const [openOn, setOpenOn] = useState<string | null>(null);
   // Open only on the page where it was opened: following a link closes it.
@@ -69,7 +70,12 @@ export function DashboardNav({ role }: { role: Role }) {
         className={`${open ? 'flex' : 'hidden'} flex-col gap-5 md:flex`}
       >
         {SECTIONS.map((section) => {
-          const links = section.links.filter((link) => !link.roles || link.roles.includes(role));
+          const links = [
+            ...section.links.filter((link) => !link.roles || link.roles.includes(role)),
+            ...(platformAdmin && section.title === 'Library'
+              ? [{ href: '/dashboard/admin', label: 'Platform admin', icon: 'shield' as const }]
+              : []),
+          ];
           return (
             <div key={section.title} className="flex flex-col gap-0.5">
               <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">

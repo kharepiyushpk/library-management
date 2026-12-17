@@ -31,6 +31,8 @@ export interface AuthResponse {
 export interface MeResponse {
   user: AuthUser;
   library: LibrarySummary;
+  /** May open the platform admin pages (PLATFORM_ADMIN_EMAILS). */
+  platformAdmin: boolean;
 }
 
 export interface StaffMember extends AuthUser {

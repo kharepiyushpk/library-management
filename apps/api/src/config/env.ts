@@ -55,6 +55,26 @@ const envSchema = z
      * LISTEN connection, so on Neon use the direct URL, not the "-pooler" one. Default: DATABASE_URL.
      */
     QUEUE_DATABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
+    /**
+     * Logins (by email, comma separated) that may open the platform admin pages: every library,
+     * its counts, and suspend / activate. Empty: nobody.
+     */
+    PLATFORM_ADMIN_EMAILS: z.preprocess(
+      (value) => (typeof value === 'string' ? value : ''),
+      z
+        .string()
+        .transform((value) =>
+          value
+            .split(',')
+            .map((email) => email.trim().toLowerCase())
+            .filter(Boolean),
+        )
+        .pipe(
+          z.array(
+            z.email('PLATFORM_ADMIN_EMAILS must be emails, comma separated'),
+          ),
+        ),
+    ),
     /** live: WhatsApp Cloud API. log: write messages to the log only (development). memory: tests. */
     MESSAGING_DRIVER: z.preprocess(
       blankToUndefined,

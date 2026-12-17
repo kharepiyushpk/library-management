@@ -8,7 +8,10 @@ import type { AuthUser } from '@libms/shared';
 import { PrismaService } from '../../database/prisma.service.js';
 import { toAuthUser } from './user-mapper.js';
 
-/** Reads `Authorization: Bearer <access token>` and loads the user. Inactive users are refused. */
+/**
+ * Reads `Authorization: Bearer <access token>` and loads the user. Inactive users and users of a
+ * suspended library are refused at once (not only at the next login).
+ */
 @Injectable()
 export class JwtAuthProvider extends JwtBearerProvider<AuthUser> {
   constructor(
@@ -21,7 +24,10 @@ export class JwtAuthProvider extends JwtBearerProvider<AuthUser> {
 
   protected async validate({ sub }: JwtClaims): Promise<AuthUser | null> {
     if (!sub) return null;
-    const user = await this.prisma.user.findUnique({ where: { id: sub } });
-    return user?.isActive ? toAuthUser(user) : null;
+    const user = await this.prisma.user.findUnique({
+      where: { id: sub },
+      include: { library: { select: { status: true } } },
+    });
+    return user?.isActive && user.library.status !== 'SUSPENDED' ? toAuthUser(user) : null;
   }
 }
