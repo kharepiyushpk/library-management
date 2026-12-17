@@ -8,9 +8,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { TextAreaField, TextField } from '@/components/ui/field';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { createBranchAction, updateBranchAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 /** Creates a branch (no `branch`) or edits one. `next="setup"` continues into the setup wizard. */
 export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }) {
+  const t = useT();
   const [state, action, pending] = useActionState(
     branch ? updateBranchAction.bind(null, branch.id) : createBranchAction,
     {},
@@ -33,18 +35,18 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
     >
       {next && <input type="hidden" name="$next" value={next} />}
       <div className="sm:col-span-2">
-        {state.error && <Alert kind="error">{state.error}</Alert>}
-        {state.success && <Alert kind="success">{state.success}</Alert>}
+        {state.error && <Alert kind="error">{t(state.error)}</Alert>}
+        {state.success && <Alert kind="success">{t(state.success)}</Alert>}
       </div>
       <TextField
-        label="Branch name"
+        label={t('Branch name')}
         name="name"
         defaultValue={value('name')}
         errors={e.name}
         required
       />
       <TextField
-        label="Contact number"
+        label={t('Contact number')}
         name="phone"
         type="tel"
         defaultValue={value('phone')}
@@ -52,15 +54,15 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
       />
       <div className="sm:col-span-2">
         <TextField
-          label="Address"
+          label={t('Address')}
           name="address"
           defaultValue={value('address')}
           errors={e.address}
         />
       </div>
-      <TextField label="City" name="city" defaultValue={value('city')} errors={e.city} />
+      <TextField label={t('City')} name="city" defaultValue={value('city')} errors={e.city} />
       <TextField
-        label="PIN code"
+        label={t('PIN code')}
         name="pincode"
         inputMode="numeric"
         maxLength={6}
@@ -68,23 +70,23 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
         errors={e.pincode}
       />
       <TextField
-        label="Email"
+        label={t('Email')}
         name="email"
         type="email"
         defaultValue={value('email')}
         errors={e.email}
       />
       <TextField
-        label="GSTIN (optional)"
+        label={t('GSTIN (optional)')}
         name="gstin"
         maxLength={15}
         defaultValue={value('gstin')}
         errors={e.gstin}
-        hint="Only if you give GST bills."
+        hint={t('Only if you give GST bills.')}
       />
       <div className="flex flex-col gap-3 sm:col-span-2">
         <Checkbox
-          label="Open 24 hours"
+          label={t('Open 24 hours')}
           name="open24Hours"
           checked={open24Hours}
           onChange={(event) => setOpen24Hours(event.target.checked)}
@@ -92,14 +94,14 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
         {!open24Hours && (
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
-              label="Opens at"
+              label={t('Opens at')}
               name="openTime"
               type="time"
               defaultValue={value('openTime')}
               errors={e.openTime}
             />
             <TextField
-              label="Closes at"
+              label={t('Closes at')}
               name="closeTime"
               type="time"
               defaultValue={value('closeTime')}
@@ -110,22 +112,22 @@ export function BranchForm({ branch, next }: { branch?: Branch; next?: 'setup' }
       </div>
       <div className="sm:col-span-2">
         <TextAreaField
-          label="Library rules"
+          label={t('Library rules')}
           name="rules"
           defaultValue={value('rules')}
           errors={e.rules}
-          hint="Shown to students later, e.g. silence, no food, ID card needed."
+          hint={t('Shown to students later, e.g. silence, no food, ID card needed.')}
         />
       </div>
       <div className="sm:col-span-2">
         <Button type="submit" disabled={pending}>
           {pending
-            ? 'Saving…'
+            ? t('Saving…')
             : branch
-              ? 'Save changes'
+              ? t('Save changes')
               : next
-                ? 'Create branch and continue'
-                : 'Create branch'}
+                ? t('Create branch and continue')
+                : t('Create branch')}
         </Button>
       </div>
     </form>

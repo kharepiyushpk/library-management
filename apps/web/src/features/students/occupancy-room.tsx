@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import {
   cellKey,
@@ -8,6 +10,8 @@ import {
   type SeatState,
 } from '@libms/shared';
 import { SeatGlyph, SeatPatterns, type DeskTone } from '../floors/seat-glyph';
+import { useT } from '@/lib/i18n/client';
+import type { T } from '@/lib/i18n/translate';
 
 type OccupancyFloor = Occupancy['floors'][number];
 
@@ -18,15 +22,20 @@ const TONE: Record<SeatState, DeskTone> = {
   UNAVAILABLE: 'repair',
 };
 
-export function describeSeat(seat: OccupancySeat): string {
-  if (seat.state === 'UNAVAILABLE') return `${seat.label}: under repair`;
-  if (seat.state === 'FREE') return `${seat.label}: free`;
+export function describeSeat(seat: OccupancySeat, t: T): string {
+  if (seat.state === 'UNAVAILABLE') return t('{seat}: under repair', { seat: seat.label });
+  if (seat.state === 'FREE') return t('{seat}: free', { seat: seat.label });
   const who = seat.bookings
-    .map(
-      (b) => `${b.studentName} (#${b.admissionNo}), ${b.shiftName}, till ${formatDate(b.endDate)}`,
+    .map((b) =>
+      t('{name} (#{no}), {shift}, till {date}', {
+        name: b.studentName,
+        no: b.admissionNo,
+        shift: b.shiftName,
+        date: formatDate(b.endDate),
+      }),
     )
     .join('; ');
-  return `${seat.label}: ${seat.state === 'EXPIRING' ? 'expiring' : 'booked'} · ${who}`;
+  return `${seat.label}: ${seat.state === 'EXPIRING' ? t('ending soon') : t('booked')} · ${who}`;
 }
 
 /**
@@ -45,6 +54,7 @@ export function OccupancyRoom({
   /** Which seats the picker offers; free ones by default. */
   canPick?: (seat: OccupancySeat) => boolean;
 }) {
+  const t = useT();
   const byCell = new Map(floor.seats.map((seat) => [cellKey(seat), seat]));
   return (
     <div className="overflow-x-auto pb-2">
@@ -53,14 +63,14 @@ export function OccupancyRoom({
         <div
           className="grid gap-x-0 gap-y-5"
           style={{ gridTemplateColumns: `repeat(${floor.cols}, 4rem)` }}
-          aria-label={`${floor.name} seats`}
+          aria-label={t('{floor} seats', { floor: floor.name })}
         >
           {Array.from({ length: floor.rows * floor.cols }, (_, index) => {
             const row = Math.floor(index / floor.cols);
             const col = index % floor.cols;
             const seat = byCell.get(cellKey({ row, col }));
             if (!seat) return <div key={`${row}:${col}`} className="h-[4.5rem] w-16" aria-hidden />;
-            const label = describeSeat(seat);
+            const label = describeSeat(seat, t);
             const glyph = (
               <SeatGlyph
                 seat={seat}
@@ -105,7 +115,7 @@ export function OccupancyRoom({
         </div>
         <div className="mt-4 flex justify-center">
           <span className="rounded-t-md border-x-2 border-t-2 border-zinc-400 bg-white px-6 py-0.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase dark:border-zinc-600 dark:bg-zinc-900">
-            Entrance
+            {t('Entrance')}
           </span>
         </div>
       </div>
@@ -116,6 +126,7 @@ export function OccupancyRoom({
 const SAMPLE = { type: 'REGULAR', hasAc: false, hasLocker: false, status: 'ACTIVE' } as const;
 
 export function OccupancyLegend({ expiring = true }: { expiring?: boolean }) {
+  const t = useT();
   const items: {
     label: string;
     tone: DeskTone;
@@ -143,7 +154,7 @@ export function OccupancyLegend({ expiring = true }: { expiring?: boolean }) {
       {items.map((item) => (
         <li key={item.label} className="flex items-center gap-1">
           <SeatGlyph seat={item.seat} tone={item.tone} className="h-9 w-8" />
-          {item.label}
+          {t(item.label)}
         </li>
       ))}
     </ul>

@@ -2,6 +2,7 @@
 
 import { refresh } from 'next/cache';
 import { formatRupees, type CheckInResult } from '@libms/shared';
+import { getT } from '@/lib/i18n/server';
 import { apiErrorMessage, apiFetch } from '@/lib/api';
 import { getAccessToken } from '@/lib/session';
 
@@ -15,12 +16,20 @@ export async function checkInAction(studentId: string, name: string): Promise<Ch
       body: { studentId },
     });
     refresh();
-    const seat = result.visit.seatLabel ? ` · seat ${result.visit.seatLabel}` : '';
+    const t = await getT();
+    const seat = result.visit.seatLabel
+      ? ` · ${t('seat {seat}', { seat: result.visit.seatLabel })}`
+      : '';
     return {
-      success: `${name} checked in${seat}.`,
+      success: `${t('{name} checked in', { name })}${seat}.`,
       ...(result.duePaise > 0
         ? {
-            warning: `${formatRupees(result.duePaise)} fee ${result.overdue ? 'overdue' : 'due'}: please collect it.`,
+            warning: t(
+              result.overdue
+                ? '{amount} fee overdue: please collect it.'
+                : '{amount} fee due: please collect it.',
+              { amount: formatRupees(result.duePaise) },
+            ),
           }
         : {}),
     };
@@ -37,7 +46,7 @@ export async function checkOutAction(studentId: string, name: string): Promise<C
       body: { studentId },
     });
     refresh();
-    return { success: `${name} checked out.` };
+    return { success: (await getT())('{name} checked out.', { name }) };
   } catch (error) {
     return { error: apiErrorMessage(error) };
   }

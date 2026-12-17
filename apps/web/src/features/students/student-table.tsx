@@ -1,27 +1,30 @@
 import Link from 'next/link';
 import { formatDate, formatRupees, type StudentSummary } from '@libms/shared';
 import { StudentAvatar, StudentBadge } from './student-badges';
+import { getT } from '@/lib/i18n/server';
 
-export function StudentTable({
+export async function StudentTable({
   students,
   showBranch,
 }: {
   students: StudentSummary[];
   showBranch: boolean;
 }) {
-  if (students.length === 0) return <p className="text-sm text-zinc-500">No students match.</p>;
+  const t = await getT();
+  if (students.length === 0)
+    return <p className="text-sm text-zinc-500">{t('No students match.')}</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-zinc-200 text-xs text-zinc-500 uppercase dark:border-zinc-800">
           <tr>
-            <th className="py-2 pr-4 font-medium">Student</th>
-            <th className="py-2 pr-4 font-medium">Mobile</th>
-            <th className="py-2 pr-4 font-medium">Seat</th>
-            <th className="py-2 pr-4 font-medium">Till</th>
-            <th className="py-2 pr-4 font-medium">Status</th>
-            <th className="py-2 pr-4 text-right font-medium">Fees due</th>
-            {showBranch && <th className="py-2 font-medium">Branch</th>}
+            <th className="py-2 pr-4 font-medium">{t('Student')}</th>
+            <th className="py-2 pr-4 font-medium">{t('Mobile')}</th>
+            <th className="py-2 pr-4 font-medium">{t('Seat')}</th>
+            <th className="py-2 pr-4 font-medium">{t('Till')}</th>
+            <th className="py-2 pr-4 font-medium">{t('Status')}</th>
+            <th className="py-2 pr-4 text-right font-medium">{t('Fees due')}</th>
+            {showBranch && <th className="py-2 font-medium">{t('Branch')}</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">

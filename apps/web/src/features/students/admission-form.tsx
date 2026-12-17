@@ -11,6 +11,7 @@ import { useFormValidation } from '@/lib/use-form-validation';
 import { createStudentAction } from './actions';
 import { SeatPicker } from './seat-picker';
 import { ACCEPT, checkFile, uploadStudentFile, type FileKind } from './upload';
+import { useT } from '@/lib/i18n/client';
 
 /** The same body the server action builds: the seat picker's hidden inputs become `booking`. */
 const admissionChecks = {
@@ -36,6 +37,7 @@ export function AdmissionForm({
   plans: Plan[];
   today: string;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(createStudentAction, {});
   const router = useRouter();
   const photo = useRef<HTMLInputElement>(null);
@@ -85,15 +87,15 @@ export function AdmissionForm({
   if (studentId && uploadProblems.length) {
     return (
       <div className="flex flex-col gap-3">
-        {state.success && <Alert kind="success">{state.success}</Alert>}
+        {state.success && <Alert kind="success">{t(state.success)}</Alert>}
         {uploadProblems.map((problem) => (
           <Alert key={problem} kind="error">
             {problem}
           </Alert>
         ))}
-        <p className="text-sm">You can upload the files again from the student&apos;s profile.</p>
+        <p className="text-sm">{t("You can upload the files again from the student's profile.")}</p>
         <Link href={`/dashboard/students/${studentId}`} className="text-sm font-medium underline">
-          Open the profile
+          {t('Open the profile')}
         </Link>
       </div>
     );
@@ -115,17 +117,17 @@ export function AdmissionForm({
       className="flex flex-col gap-6"
     >
       <input type="hidden" name="branchId" value={branchId} />
-      {state.error && <Alert kind="error">{state.error}</Alert>}
+      {state.error && <Alert kind="error">{t(state.error)}</Alert>}
       {studentId && (
         <Alert kind="success">
-          {state.success} {uploading ? 'Uploading files…' : 'Opening the profile…'}
+          {t(state.success ?? '')} {uploading ? t('Uploading files…') : t('Opening the profile…')}
         </Alert>
       )}
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="mb-2 text-sm font-semibold">Student</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('Student')}</legend>
         <TextField
-          label="Full name"
+          label={t('Full name')}
           name="name"
           defaultValue={v.name}
           errors={e.name}
@@ -133,7 +135,7 @@ export function AdmissionForm({
           autoComplete="off"
         />
         <TextField
-          label="Mobile number"
+          label={t('Mobile number')}
           name="phone"
           inputMode="tel"
           defaultValue={v.phone}
@@ -141,48 +143,48 @@ export function AdmissionForm({
           required
         />
         <TextField
-          label="WhatsApp (if different)"
+          label={t('WhatsApp (if different)')}
           name="whatsapp"
           inputMode="tel"
           defaultValue={v.whatsapp}
           errors={e.whatsapp}
         />
         <TextField
-          label="Email"
+          label={t('Email')}
           name="email"
           type="email"
           defaultValue={v.email}
           errors={e.email}
         />
         <TextField
-          label="Date of birth"
+          label={t('Date of birth')}
           name="dateOfBirth"
           type="date"
           defaultValue={v.dateOfBirth}
           errors={e.dateOfBirth}
         />
         <TextField
-          label="Preparing for"
+          label={t('Preparing for')}
           name="examGoal"
           defaultValue={v.examGoal}
           errors={e.examGoal}
-          placeholder="UPSC, NEET, CA…"
+          placeholder={t('UPSC, NEET, CA…')}
         />
         <TextField
-          label="Guardian's name"
+          label={t("Guardian's name")}
           name="guardianName"
           defaultValue={v.guardianName}
           errors={e.guardianName}
         />
         <TextField
-          label="Guardian's mobile"
+          label={t("Guardian's mobile")}
           name="guardianPhone"
           inputMode="tel"
           defaultValue={v.guardianPhone}
           errors={e.guardianPhone}
         />
         <TextField
-          label="Joined on"
+          label={t('Joined on')}
           name="joinedOn"
           type="date"
           defaultValue={v.joinedOn ?? today}
@@ -190,7 +192,7 @@ export function AdmissionForm({
         />
         <div className="sm:col-span-3">
           <TextAreaField
-            label="Address"
+            label={t('Address')}
             name="address"
             rows={2}
             defaultValue={v.address}
@@ -200,40 +202,40 @@ export function AdmissionForm({
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="mb-2 text-sm font-semibold">Photo and ID proof</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('Photo and ID proof')}</legend>
         <SelectField
-          label="ID proof"
+          label={t('ID proof')}
           name="idProofType"
           defaultValue={v.idProofType ?? ''}
           errors={e.idProofType}
         >
-          <option value="">None</option>
+          <option value="">{t('None')}</option>
           {ID_PROOF_TYPES.map((type) => (
             <option key={type} value={type}>
-              {ID_PROOF_LABEL[type]}
+              {t(ID_PROOF_LABEL[type])}
             </option>
           ))}
         </SelectField>
         <TextField
-          label="Last 4 digits of the ID"
+          label={t('Last 4 digits of the ID')}
           name="idProofLast4"
           maxLength={4}
           defaultValue={v.idProofLast4}
           errors={e.idProofLast4}
-          hint="Only the last 4 are kept, never the full number."
+          hint={t('Only the last 4 are kept, never the full number.')}
         />
         <div />
         <FileInput
-          label="Photo"
-          hint="JPG, PNG or WebP, up to 2 MB."
+          label={t('Photo')}
+          hint={t('JPG, PNG or WebP, up to 2 MB.')}
           kind="photo"
           inputRef={photo}
           error={fileErrors.photo}
           onChange={onFile('photo')}
         />
         <FileInput
-          label="ID proof scan"
-          hint="Image or PDF, up to 5 MB."
+          label={t('ID proof scan')}
+          hint={t('Image or PDF, up to 5 MB.')}
           kind="id-proof"
           inputRef={idProof}
           error={fileErrors['id-proof']}
@@ -242,7 +244,7 @@ export function AdmissionForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-semibold">Seat</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('Seat')}</legend>
         <SeatPicker
           branchId={branchId}
           plans={plans}
@@ -253,11 +255,17 @@ export function AdmissionForm({
         />
       </fieldset>
 
-      <TextAreaField label="Notes" name="notes" rows={2} defaultValue={v.notes} errors={e.notes} />
+      <TextAreaField
+        label={t('Notes')}
+        name="notes"
+        rows={2}
+        defaultValue={v.notes}
+        errors={e.notes}
+      />
 
       <div>
         <Button type="submit" disabled={busy}>
-          {pending ? 'Saving…' : uploading ? 'Uploading…' : 'Admit student'}
+          {pending ? t('Saving…') : uploading ? t('Uploading…') : t('Admit student')}
         </Button>
       </div>
     </form>
@@ -279,6 +287,7 @@ function FileInput({
   error?: string;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
+  const t = useT();
   // No name: the file is not sent with the form (uploaded after the student is saved).
   return (
     <div className="flex flex-col gap-1">
@@ -294,7 +303,7 @@ function FileInput({
         className="text-sm file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm dark:file:border-zinc-700 dark:file:bg-zinc-900"
       />
       {error ? (
-        <p className="text-xs text-red-600">{error}</p>
+        <p className="text-xs text-red-600">{t(error)}</p>
       ) : (
         <p className="text-xs text-zinc-500">{hint}</p>
       )}

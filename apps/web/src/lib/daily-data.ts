@@ -48,8 +48,7 @@ export const getMessages = cache(
 );
 export const getMessagingSettings = cache(() => load<MessagingSettings>('/messages/settings'));
 
-export const getReport = cache(
-  (kind: ReportKind, branchId: string, from: string, to: string) =>
-    load<Report>(`/reports/${kind}${qs({ branchId, from, to })}`),
+export const getReport = cache((kind: ReportKind, branchId: string, from: string, to: string) =>
+  load<Report>(`/reports/${kind}${qs({ branchId, from, to })}`),
 );
 export const getAdminLibraries = cache(() => load<AdminLibrary[]>('/admin/libraries'));

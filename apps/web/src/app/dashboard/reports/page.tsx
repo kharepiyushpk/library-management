@@ -23,6 +23,7 @@ import { getReport } from '@/lib/daily-data';
 import { can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
 import { getBranches } from '@/lib/setup-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Reports · Library Management' };
 
@@ -32,14 +33,15 @@ const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 /** Collection, dues, occupancy and attendance reports, on screen, in Excel, or printed as PDF. */
 export default async function ReportsPage({ searchParams }: PageProps<'/dashboard/reports'>) {
+  const t = await getT();
   const params = await searchParams;
   const { user } = await requireSession();
   if (!can.viewReports(user.role)) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Reports" />
+        <PageHeader title={t('Reports')} />
         <Card>
-          <p className="text-sm">Only the owner and managers can see reports.</p>
+          <p className="text-sm">{t('Only the owner and managers can see reports.')}</p>
         </Card>
       </div>
     );
@@ -63,8 +65,8 @@ export default async function ReportsPage({ searchParams }: PageProps<'/dashboar
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Reports"
-        description={`${report.libraryName} · ${report.branchName}`}
+        title={t('Reports')}
+        description={`${report.libraryName} · ${t(report.branchName)}`}
         actions={
           <div className="flex flex-wrap gap-2 print:hidden">
             <Link
@@ -73,7 +75,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/dashboar
               prefetch={false}
             >
               <Icon name="download" />
-              Excel
+              {t('Excel')}
             </Link>
             <PrintButton />
           </div>
@@ -82,24 +84,26 @@ export default async function ReportsPage({ searchParams }: PageProps<'/dashboar
 
       <div className="print:hidden">
         <ChipLinks
-          label="Report"
+          label={t('Report')}
           items={REPORT_KINDS.map((k) => ({
             href: `/dashboard/reports?kind=${k}${branchId ? `&branch=${branchId}` : ''}`,
-            label: REPORT_LABEL[k],
+            label: t(REPORT_LABEL[k]),
             current: k === kind,
           }))}
         />
       </div>
 
       <Card className="print:hidden">
-        <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">{REPORT_DESCRIPTION[kind]}</p>
+        <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">
+          {t(REPORT_DESCRIPTION[kind])}
+        </p>
         <form action="/dashboard/reports" className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="kind" value={kind} />
           {branches.length > 1 && (
             <label className="flex flex-col gap-1 text-xs text-zinc-500">
-              Branch
+              {t('Branch')}
               <select name="branch" defaultValue={branchId} className={`${controlClass} w-auto`}>
-                <option value="">All branches</option>
+                <option value="">{t('All branches')}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -110,7 +114,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/dashboar
           )}
           {period && (
             <label className="flex flex-col gap-1 text-xs text-zinc-500">
-              From
+              {t('From')}
               <input
                 type="date"
                 name="from"
@@ -122,7 +126,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/dashboar
           )}
           {kind !== 'dues' && (
             <label className="flex flex-col gap-1 text-xs text-zinc-500">
-              {period ? 'To' : 'Day'}
+              {period ? t('To') : t('Day')}
               <input
                 type="date"
                 name="to"
@@ -133,16 +137,18 @@ export default async function ReportsPage({ searchParams }: PageProps<'/dashboar
           )}
           {kind !== 'dues' && (
             <button type="submit" className={buttonClass()}>
-              Show
+              {t('Show')}
             </button>
           )}
         </form>
       </Card>
 
       <section className="hidden print:block">
-        <h1 className="text-lg font-semibold">{report.title}</h1>
+        <h1 className="text-lg font-semibold">
+          {t('{kind} report', { kind: t(REPORT_LABEL[kind]) })}
+        </h1>
         <p className="text-xs">
-          {report.libraryName} · {report.branchName} ·{' '}
+          {report.libraryName} · {t(report.branchName)} ·{' '}
           {report.from === report.to
             ? formatDate(report.to)
             : `${formatDate(report.from)} to ${formatDate(report.to)}`}
@@ -150,16 +156,16 @@ export default async function ReportsPage({ searchParams }: PageProps<'/dashboar
       </section>
 
       <section
-        aria-label="Summary"
+        aria-label={t('Summary')}
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4"
       >
         {report.summary.map((s) => (
-          <Stat key={s.label} label={s.label} value={formatCell(s.value, s.type)} />
+          <Stat key={s.label} label={t(s.label)} value={formatCell(s.value, s.type)} />
         ))}
       </section>
 
       <Card
-        title={`${report.title} · ${
+        title={`${t('{kind} report', { kind: t(REPORT_LABEL[kind]) })} · ${
           report.from === report.to
             ? formatDate(report.to)
             : `${formatDate(report.from)} to ${formatDate(report.to)}`

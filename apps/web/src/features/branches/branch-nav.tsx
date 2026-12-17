@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useT } from '@/lib/i18n/client';
 
 export function BranchNav({ branchId }: { branchId: string }) {
   const pathname = usePathname();
+  const t = useT();
   const base = `/dashboard/branches/${branchId}`;
   const links = [
     { href: base, label: 'Details' },
@@ -27,7 +29,7 @@ export function BranchNav({ branchId }: { branchId: string }) {
                 : 'border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-400'
             }`}
           >
-            {link.label}
+            {t(link.label)}
           </Link>
         );
       })}

@@ -5,6 +5,7 @@ import type { StudentStatus } from '@libms/shared';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { deleteStudentAction, setStudentStatusAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 export function StudentStatusActions({
   id,
@@ -17,6 +18,7 @@ export function StudentStatusActions({
   status: StudentStatus;
   canDelete: boolean;
 }) {
+  const t = useT();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const act = (work: () => Promise<{ error?: string }>) =>
@@ -31,7 +33,7 @@ export function StudentStatusActions({
             disabled={pending}
             onClick={() => act(() => setStudentStatusAction(id, 'ACTIVE'))}
           >
-            Make active
+            {t('Make active')}
           </Button>
         )}
         {status === 'ACTIVE' && (
@@ -44,7 +46,7 @@ export function StudentStatusActions({
               ) && act(() => setStudentStatusAction(id, 'LEFT'))
             }
           >
-            Mark as left
+            {t('Mark as left')}
           </Button>
         )}
         {status !== 'BLOCKED' && (
@@ -56,7 +58,7 @@ export function StudentStatusActions({
               act(() => setStudentStatusAction(id, 'BLOCKED'))
             }
           >
-            Block
+            {t('Block')}
           </Button>
         )}
         {canDelete && (
@@ -69,11 +71,11 @@ export function StudentStatusActions({
               ) && act(() => deleteStudentAction(id))
             }
           >
-            Delete
+            {t('Delete')}
           </Button>
         )}
       </div>
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && <Alert kind="error">{t(error)}</Alert>}
     </div>
   );
 }

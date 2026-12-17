@@ -8,11 +8,13 @@ import {
 } from '@libms/shared';
 import { ReceiptActions } from '@/features/fees/receipt-actions';
 import { getReceipt } from '@/lib/fee-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Receipt · Library Management' };
 
 /** A printable fee receipt (A5-ish on screen, plain on paper). */
 export default async function ReceiptPage({ params }: PageProps<'/receipts/[paymentId]'>) {
+  const t = await getT();
   const { paymentId } = await params;
   const { payment, invoice, student, branch, libraryName } = await getReceipt(paymentId);
   const receiptNo = formatReceiptNo(payment.receiptNo);
@@ -38,7 +40,7 @@ export default async function ReceiptPage({ params }: PageProps<'/receipts/[paym
             {branch.gstin && <p className="text-zinc-600">GSTIN: {branch.gstin}</p>}
           </div>
           <div className="text-right">
-            <p className="text-base font-semibold">Fee receipt</p>
+            <p className="text-base font-semibold">{t('Fee receipt')}</p>
             <p>{receiptNo}</p>
             <p className="text-zinc-600">{formatDate(payment.paidOn)}</p>
             {payment.voided && (
@@ -50,7 +52,7 @@ export default async function ReceiptPage({ params }: PageProps<'/receipts/[paym
         <p className="mb-4">
           Received from <strong>{student.name}</strong> (admission no. {student.admissionNo},{' '}
           {student.phone}) the sum of <strong>{formatRupees(payment.amountPaise)}</strong> by{' '}
-          {PAYMENT_MODE_LABEL[payment.mode]}
+          {t(PAYMENT_MODE_LABEL[payment.mode])}
           {payment.reference && ` (ref. ${payment.reference})`} against invoice{' '}
           {formatInvoiceNo(invoice.invoiceNo)}.
         </p>
@@ -68,15 +70,15 @@ export default async function ReceiptPage({ params }: PageProps<'/receipts/[paym
               </tr>
             ))}
             <tr className="font-medium">
-              <td className="pt-2 pr-4">Invoice total</td>
+              <td className="pt-2 pr-4">{t('Invoice total')}</td>
               <td className="pt-2 text-right">{formatRupees(invoice.totalPaise)}</td>
             </tr>
             <tr>
-              <td className="pr-4">Paid so far (incl. this receipt)</td>
+              <td className="pr-4">{t('Paid so far (incl. this receipt)')}</td>
               <td className="text-right">{formatRupees(invoice.paidPaise)}</td>
             </tr>
             <tr className="font-semibold">
-              <td className="pr-4">Balance due</td>
+              <td className="pr-4">{t('Balance due')}</td>
               <td className="text-right">{formatRupees(invoice.duePaise)}</td>
             </tr>
           </tbody>
@@ -84,7 +86,7 @@ export default async function ReceiptPage({ params }: PageProps<'/receipts/[paym
 
         <footer className="mt-8 flex justify-between text-xs text-zinc-500">
           <span>Received by {payment.receivedByName ?? '—'}</span>
-          <span>Computer-generated receipt; no signature needed.</span>
+          <span>{t('Computer-generated receipt; no signature needed.')}</span>
         </footer>
       </article>
     </main>

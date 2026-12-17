@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { SelectField, TextAreaField, TextField } from '@/components/ui/field';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { updateStudentAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 export function StudentEditForm({ student }: { student: Student }) {
+  const t = useT();
   const [state, action, pending] = useActionState(updateStudentAction.bind(null, student.id), {});
   const v = state.values;
   const value = (field: keyof Student) => v?.[field] ?? (student[field] as string | null) ?? '';
@@ -23,18 +25,18 @@ export function StudentEditForm({ student }: { student: Student }) {
       className="grid gap-4 sm:grid-cols-3"
     >
       <div className="sm:col-span-3">
-        {state.error && <Alert kind="error">{state.error}</Alert>}
-        {state.success && <Alert kind="success">{state.success}</Alert>}
+        {state.error && <Alert kind="error">{t(state.error)}</Alert>}
+        {state.success && <Alert kind="success">{t(state.success)}</Alert>}
       </div>
       <TextField
-        label="Full name"
+        label={t('Full name')}
         name="name"
         defaultValue={value('name')}
         errors={e.name}
         required
       />
       <TextField
-        label="Mobile number"
+        label={t('Mobile number')}
         name="phone"
         inputMode="tel"
         defaultValue={value('phone')}
@@ -42,40 +44,40 @@ export function StudentEditForm({ student }: { student: Student }) {
         required
       />
       <TextField
-        label="WhatsApp"
+        label={t('WhatsApp')}
         name="whatsapp"
         inputMode="tel"
         defaultValue={value('whatsapp')}
         errors={e.whatsapp}
       />
       <TextField
-        label="Email"
+        label={t('Email')}
         name="email"
         type="email"
         defaultValue={value('email')}
         errors={e.email}
       />
       <TextField
-        label="Date of birth"
+        label={t('Date of birth')}
         name="dateOfBirth"
         type="date"
         defaultValue={value('dateOfBirth')}
         errors={e.dateOfBirth}
       />
       <TextField
-        label="Preparing for"
+        label={t('Preparing for')}
         name="examGoal"
         defaultValue={value('examGoal')}
         errors={e.examGoal}
       />
       <TextField
-        label="Guardian's name"
+        label={t("Guardian's name")}
         name="guardianName"
         defaultValue={value('guardianName')}
         errors={e.guardianName}
       />
       <TextField
-        label="Guardian's mobile"
+        label={t("Guardian's mobile")}
         name="guardianPhone"
         inputMode="tel"
         defaultValue={value('guardianPhone')}
@@ -83,20 +85,20 @@ export function StudentEditForm({ student }: { student: Student }) {
       />
       <div />
       <SelectField
-        label="ID proof"
+        label={t('ID proof')}
         name="idProofType"
         defaultValue={value('idProofType')}
         errors={e.idProofType}
       >
-        <option value="">None</option>
+        <option value="">{t('None')}</option>
         {ID_PROOF_TYPES.map((type) => (
           <option key={type} value={type}>
-            {ID_PROOF_LABEL[type]}
+            {t(ID_PROOF_LABEL[type])}
           </option>
         ))}
       </SelectField>
       <TextField
-        label="Last 4 of the ID"
+        label={t('Last 4 of the ID')}
         name="idProofLast4"
         inputMode="numeric"
         maxLength={4}
@@ -106,7 +108,7 @@ export function StudentEditForm({ student }: { student: Student }) {
       <div />
       <div className="sm:col-span-3">
         <TextAreaField
-          label="Address"
+          label={t('Address')}
           name="address"
           rows={2}
           defaultValue={value('address')}
@@ -115,7 +117,7 @@ export function StudentEditForm({ student }: { student: Student }) {
       </div>
       <div className="sm:col-span-3">
         <TextAreaField
-          label="Notes"
+          label={t('Notes')}
           name="notes"
           rows={2}
           defaultValue={value('notes')}
@@ -132,16 +134,16 @@ export function StudentEditForm({ student }: { student: Student }) {
             className="mt-0.5 size-4 rounded border-zinc-300"
           />
           <span>
-            <span className="font-medium">Don&apos;t send WhatsApp messages</span>
+            <span className="font-medium">{t("Don't send WhatsApp messages")}</span>
             <span className="block text-xs text-zinc-500">
-              No fee reminders, receipts or notices go to this student.
+              {t('No fee reminders, receipts or notices go to this student.')}
             </span>
           </span>
         </label>
       </div>
       <div className="sm:col-span-3">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : 'Save details'}
+          {pending ? t('Saving…') : t('Save details')}
         </Button>
       </div>
     </form>

@@ -5,8 +5,10 @@ import { resetStaffPasswordSchema } from '@libms/shared';
 import { Button } from '@/components/ui/button';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { resetStaffPasswordAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 export function ResetPasswordForm({ id }: { id: string }) {
+  const t = useT();
   const [state, action, pending] = useActionState(resetStaffPasswordAction.bind(null, id), {});
   const { formProps, validateSubmit, errorsFor } = useFormValidation(resetStaffPasswordSchema);
   const fieldError = errorsFor(state.fieldErrors).newPassword?.[0];
@@ -17,14 +19,14 @@ export function ResetPasswordForm({ id }: { id: string }) {
         <input
           name="newPassword"
           type="password"
-          placeholder="New password"
-          aria-label="New password"
+          placeholder={t('New password')}
+          aria-label={t('New password')}
           autoComplete="new-password"
           aria-invalid={fieldError ? true : undefined}
           className="w-36 rounded-md border border-zinc-300 px-2 py-1 text-sm aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900"
         />
         <Button type="submit" variant="secondary" disabled={pending} className="px-3 py-1">
-          Reset
+          {t('Reset')}
         </Button>
       </div>
       {message && (

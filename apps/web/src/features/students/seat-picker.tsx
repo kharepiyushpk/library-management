@@ -6,6 +6,7 @@ import { Alert } from '@/components/ui/alert';
 import { SelectField, TextField } from '@/components/ui/field';
 import { occupancyAction } from './actions';
 import { OccupancyLegend, OccupancyRoom } from './occupancy-room';
+import { useT } from '@/lib/i18n/client';
 
 export interface SeatChoice {
   planId: string;
@@ -35,6 +36,7 @@ export function SeatPicker({
   errors?: string[];
   onChange?: (choice: SeatChoice) => void;
 }) {
+  const t = useT();
   const active = plans.filter((plan) => plan.isActive);
   const [planId, setPlanId] = useState(initial?.planId ?? (allowNone ? '' : (active[0]?.id ?? '')));
   const [startDate, setStartDate] = useState(initial?.startDate ?? today);
@@ -78,7 +80,7 @@ export function SeatPicker({
   if (active.length === 0) {
     return (
       <p className="text-sm text-zinc-500">
-        This branch has no active plans yet. Add one under Branches → Plans &amp; fees.
+        {t('This branch has no active plans yet. Add one under Branches → Plans & fees.')}
       </p>
     );
   }
@@ -92,12 +94,12 @@ export function SeatPicker({
       <input type="hidden" name="startDate" value={startDate} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
-          label="Plan"
+          label={t('Plan')}
           name="$plan"
           value={planId}
           onChange={(event) => setPlanId(event.target.value)}
         >
-          {allowNone && <option value="">No seat yet</option>}
+          {allowNone && <option value="">{t('No seat yet')}</option>}
           {active.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name} · {formatRupees(p.pricePaise)}
@@ -106,7 +108,7 @@ export function SeatPicker({
         </SelectField>
         {planId && (
           <TextField
-            label="Starts on"
+            label={t('Starts on')}
             name="$startDate"
             type="date"
             value={startDate}
@@ -142,7 +144,7 @@ export function SeatPicker({
               {message}
             </p>
           ))}
-          {error && <Alert kind="error">{error}</Alert>}
+          {error && <Alert kind="error">{t(error)}</Alert>}
           <div className={`flex flex-col gap-4 ${pending ? 'opacity-60' : ''}`}>
             {occupancy?.floors.map((floor) => (
               <div key={floor.id} className="flex flex-col gap-2">
@@ -157,9 +159,11 @@ export function SeatPicker({
               </div>
             ))}
             {occupancy && occupancy.floors.length === 0 && (
-              <p className="text-sm text-zinc-500">This branch has no floors yet.</p>
+              <p className="text-sm text-zinc-500">{t('This branch has no floors yet.')}</p>
             )}
-            {!occupancy && pending && <p className="text-sm text-zinc-500">Loading seats…</p>}
+            {!occupancy && pending && (
+              <p className="text-sm text-zinc-500">{t('Loading seats…')}</p>
+            )}
           </div>
           <OccupancyLegend expiring={false} />
         </div>

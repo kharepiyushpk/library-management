@@ -1,4 +1,5 @@
 import { LogoutButton } from '@/features/auth/logout-button';
+import { LanguageSwitch } from '@/features/i18n/language-switch';
 import { requireSession } from '@/lib/session';
 
 export async function UserMenu() {
@@ -9,6 +10,7 @@ export async function UserMenu() {
         <p className="font-medium">{user.name}</p>
         <p className="text-zinc-500">{library.name}</p>
       </div>
+      <LanguageSwitch />
       <LogoutButton />
     </div>
   );

@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { OccupancyLegend, OccupancyRoom } from '@/features/students/occupancy-room';
 import { getBranches, getShifts } from '@/lib/setup-data';
 import { getOccupancy } from '@/lib/student-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Seat map · Library Management' };
 
@@ -15,15 +16,16 @@ const select =
 
 /** Who sits where, per shift and day. A taken seat opens its student. */
 export default async function SeatMapPage({ searchParams }: PageProps<'/dashboard/seat-map'>) {
+  const t = await getT();
   const params = await searchParams;
   const branches = (await getBranches()).filter((b) => b.isActive);
   if (branches.length === 0) {
     return (
-      <Card title="Seat map">
+      <Card title={t('Seat map')}>
         <p className="text-sm">
-          No branch yet.{' '}
+          {t('No branch yet.')}{' '}
           <Link href="/dashboard/setup" className="underline">
-            Set one up
+            {t('Set one up')}
           </Link>
           .
         </p>
@@ -39,12 +41,12 @@ export default async function SeatMapPage({ searchParams }: PageProps<'/dashboar
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-semibold">Seat map</h1>
+      <h1 className="text-xl font-semibold">{t('Seat map')}</h1>
       <Card>
         <form action="/dashboard/seat-map" className="flex flex-wrap items-end gap-3">
           {branches.length > 1 ? (
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Branch</span>
+              <span className="font-medium">{t('Branch')}</span>
               <select name="branch" defaultValue={branch.id} className={select}>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -58,7 +60,7 @@ export default async function SeatMapPage({ searchParams }: PageProps<'/dashboar
           )}
           {shifts.length > 0 && (
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Shift</span>
+              <span className="font-medium">{t('Shift')}</span>
               <select name="shift" defaultValue={shift?.id} className={select}>
                 {shifts.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -69,23 +71,23 @@ export default async function SeatMapPage({ searchParams }: PageProps<'/dashboar
             </label>
           )}
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Date</span>
+            <span className="font-medium">{t('Date')}</span>
             <input type="date" name="date" defaultValue={date} className={select} />
           </label>
           <button
             type="submit"
             className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
           >
-            Show
+            {t('Show')}
           </button>
         </form>
       </Card>
 
       {!shift && (
         <p className="text-sm">
-          This branch has no active shifts.{' '}
+          {t('This branch has no active shifts.')}{' '}
           <Link href={`/dashboard/branches/${branch.id}/shifts`} className="underline">
-            Add shifts
+            {t('Add shifts')}
           </Link>
         </p>
       )}
@@ -130,7 +132,7 @@ export default async function SeatMapPage({ searchParams }: PageProps<'/dashboar
               </div>
             ))}
             {occupancy.floors.length === 0 && (
-              <p className="text-sm text-zinc-500">No floors yet.</p>
+              <p className="text-sm text-zinc-500">{t('No floors yet.')}</p>
             )}
           </div>
           <div className="mt-4">

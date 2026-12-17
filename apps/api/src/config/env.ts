@@ -56,6 +56,18 @@ const envSchema = z
      */
     QUEUE_DATABASE_URL: z.preprocess(blankToUndefined, z.url().optional()),
     /**
+     * The role every API query runs as (SET ROLE): it has no BYPASSRLS, so row-level security holds
+     * even though the login owns the tables. Created by the migrations. Empty: queries run as the
+     * login itself (only as a way out if a host refuses the role).
+     */
+    DATABASE_APP_ROLE: z
+      .string()
+      .regex(
+        /^([a-z_][a-z0-9_]*)?$/,
+        'DATABASE_APP_ROLE must be a plain role name',
+      )
+      .default('libms_app'),
+    /**
      * Logins (by email, comma separated) that may open the platform admin pages: every library,
      * its counts, and suspend / activate. Empty: nobody.
      */

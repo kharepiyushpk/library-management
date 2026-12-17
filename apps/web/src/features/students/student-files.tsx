@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { removeStudentFileAction } from './actions';
 import { StudentAvatar } from './student-badges';
 import { ACCEPT, uploadStudentFile, type FileKind } from './upload';
+import { useT } from '@/lib/i18n/client';
 
 /** Photo and ID proof: view, upload or replace, remove. */
 export function StudentFiles({
@@ -20,6 +21,7 @@ export function StudentFiles({
   hasPhoto: boolean;
   hasIdProof: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState<FileKind | null>(null);
@@ -47,7 +49,7 @@ export function StudentFiles({
 
   return (
     <div className="flex flex-col gap-4">
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && <Alert kind="error">{t(error)}</Alert>}
       <div className="flex flex-wrap gap-8">
         <div className="flex items-center gap-4">
           {hasPhoto ? (
@@ -78,10 +80,10 @@ export function StudentFiles({
                 rel="noreferrer"
                 className="font-medium text-zinc-900 underline dark:text-zinc-100"
               >
-                View ID
+                {t('View ID')}
               </a>
             ) : (
-              'No ID scan'
+              t('No ID scan')
             )}
           </div>
           <FileButtons
@@ -113,8 +115,9 @@ function FileButtons({
   onFile: (file: File) => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
-  const label = kind === 'photo' ? 'photo' : 'ID proof';
+  const label = kind === 'photo' ? 'photo' : t('ID proof');
   return (
     <div className="flex flex-col gap-2">
       <input
@@ -122,7 +125,7 @@ function FileButtons({
         type="file"
         accept={ACCEPT[kind]}
         className="hidden"
-        aria-label={`Upload ${label}`}
+        aria-label={t('Upload {label}', { label: t(label) })}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) onFile(file);
@@ -135,7 +138,11 @@ function FileButtons({
         disabled={disabled}
         onClick={() => input.current?.click()}
       >
-        {busy ? 'Uploading…' : has ? `Replace ${label}` : `Upload ${label}`}
+        {busy
+          ? t('Uploading…')
+          : has
+            ? t('Replace {label}', { label: t(label) })
+            : t('Upload {label}', { label: t(label) })}
       </Button>
       {has && (
         <Button
@@ -144,7 +151,7 @@ function FileButtons({
           disabled={disabled}
           onClick={() => confirm(`Remove the ${label}?`) && onRemove()}
         >
-          Remove
+          {t('Remove')}
         </Button>
       )}
     </div>

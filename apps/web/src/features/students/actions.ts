@@ -11,6 +11,7 @@ import {
   type Student,
   type StudentStatus,
 } from '@libms/shared';
+import { getT } from '@/lib/i18n/server';
 import { apiErrorMessage, apiFetch } from '@/lib/api';
 import { fieldErrorsOf, formValues, type FormState } from '@/lib/form-state';
 import { getAccessToken } from '@/lib/session';
@@ -63,7 +64,10 @@ export async function createStudentAction(
     });
     return {
       studentId: student.id,
-      success: `${student.name} admitted as #${student.admissionNo}.`,
+      success: (await getT())('{name} admitted as #{no}.', {
+        name: student.name,
+        no: student.admissionNo,
+      }),
     };
   } catch (error) {
     return { error: apiErrorMessage(error), values };

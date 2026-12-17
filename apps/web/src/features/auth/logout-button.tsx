@@ -1,11 +1,13 @@
 import { Button } from '@/components/ui/button';
+import { getT } from '@/lib/i18n/server';
 import { logoutAction } from './actions';
 
-export function LogoutButton() {
+export async function LogoutButton() {
+  const t = await getT();
   return (
     <form action={logoutAction}>
       <Button type="submit" variant="secondary" className="w-full">
-        Log out
+        {t('Log out')}
       </Button>
     </form>
   );

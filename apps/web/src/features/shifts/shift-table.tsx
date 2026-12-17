@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import { formatShiftRange, shiftsOverlap, type Shift } from '@libms/shared';
 import { Button } from '@/components/ui/button';
 import { deleteShiftAction, setShiftActiveAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 function hours(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -12,8 +13,9 @@ function hours(minutes: number): string {
 }
 
 export function ShiftTable({ shifts, canEdit }: { shifts: Shift[]; canEdit: boolean }) {
+  const t = useT();
   const [pending, startTransition] = useTransition();
-  if (shifts.length === 0) return <p className="text-sm text-zinc-500">No shifts yet.</p>;
+  if (shifts.length === 0) return <p className="text-sm text-zinc-500">{t('No shifts yet.')}</p>;
 
   function run(call: () => Promise<{ error?: string }>) {
     startTransition(async () => {
@@ -27,17 +29,17 @@ export function ShiftTable({ shifts, canEdit }: { shifts: Shift[]; canEdit: bool
       <table className="w-full text-left text-sm">
         <thead className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">
           <tr>
-            <th className="py-2 pr-4 font-medium">Shift</th>
-            <th className="py-2 pr-4 font-medium">Time</th>
-            <th className="py-2 pr-4 font-medium">Length</th>
+            <th className="py-2 pr-4 font-medium">{t('Shift')}</th>
+            <th className="py-2 pr-4 font-medium">{t('Time')}</th>
+            <th className="py-2 pr-4 font-medium">{t('Length')}</th>
             <th
               className="py-2 pr-4 font-medium"
-              title="A seat sold for one of these cannot be sold for the other"
+              title={t('A seat sold for one of these cannot be sold for the other')}
             >
-              Clashes with
+              {t('Clashes with')}
             </th>
-            <th className="py-2 pr-4 font-medium">Status</th>
-            {canEdit && <th className="py-2 font-medium">Actions</th>}
+            <th className="py-2 pr-4 font-medium">{t('Status')}</th>
+            {canEdit && <th className="py-2 font-medium">{t('Actions')}</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
@@ -63,7 +65,7 @@ export function ShiftTable({ shifts, canEdit }: { shifts: Shift[]; canEdit: bool
                       disabled={pending}
                       onClick={() => run(() => setShiftActiveAction(shift.id, !shift.isActive))}
                     >
-                      {shift.isActive ? 'Switch off' : 'Switch on'}
+                      {shift.isActive ? t('Switch off') : t('Switch on')}
                     </Button>
                     <Button
                       type="button"
@@ -75,7 +77,7 @@ export function ShiftTable({ shifts, canEdit }: { shifts: Shift[]; canEdit: bool
                           run(() => deleteShiftAction(shift.id));
                       }}
                     >
-                      Delete
+                      {t('Delete')}
                     </Button>
                   </td>
                 )}

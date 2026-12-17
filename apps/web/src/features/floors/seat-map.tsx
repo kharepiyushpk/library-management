@@ -12,6 +12,7 @@ import {
   type SeatActionResult,
 } from './actions';
 import { SeatGlyph, SeatPatterns } from './seat-glyph';
+import { useT } from '@/lib/i18n/client';
 
 function describe(seat: Seat): string {
   return [
@@ -30,6 +31,7 @@ function describe(seat: Seat): string {
  * then change them together; click an empty cell to put a seat there.
  */
 export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) {
+  const t = useT();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string>();
   const [label, setLabel] = useState('');
@@ -74,9 +76,8 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        {counts.total} seats · {counts.ac} AC · {counts.cabins} cabins · {counts.lockers} with
-        locker
-        {counts.repair > 0 && ` · ${counts.repair} under repair`}
+        {t('{total} seats · {ac} AC · {cabins} cabins · {lockers} with locker', counts)}
+        {counts.repair > 0 && ` · ${t('{n} under repair', { n: counts.repair })}`}
       </p>
 
       {canEdit && (
@@ -84,7 +85,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
           {selectedIds.length === 0 ? (
             <>
               <span className="px-1 text-zinc-500">
-                Click seats to select them. Click an empty cell to add a seat.
+                {t('Click seats to select them. Click an empty cell to add a seat.')}
               </span>
               <Button
                 type="button"
@@ -92,7 +93,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                 className="ml-auto px-2 py-1 text-xs"
                 onClick={() => setSelected(new Set(floor.seats.map((s) => s.id)))}
               >
-                Select all
+                {t('Select all')}
               </Button>
               {emptyCells > 0 && (
                 <Button
@@ -127,7 +128,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                   disabled={pending}
                   onClick={() => change(button.changes)}
                 >
-                  {button.label}
+                  {t(button.label)}
                 </Button>
               ))}
               {selectedIds.length === 1 && (
@@ -135,8 +136,8 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                   <input
                     value={label}
                     onChange={(event) => setLabel(event.target.value)}
-                    placeholder="New no."
-                    aria-label="New seat number"
+                    placeholder={t('New no.')}
+                    aria-label={t('New seat number')}
                     maxLength={10}
                     className="w-20 rounded-md border border-zinc-300 px-2 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900"
                   />
@@ -152,7 +153,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                       )
                     }
                   >
-                    Renumber
+                    {t('Renumber')}
                   </Button>
                 </span>
               )}
@@ -170,7 +171,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                   }
                 }}
               >
-                Remove
+                {t('Remove')}
               </Button>
               <Button
                 type="button"
@@ -178,13 +179,13 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                 className="ml-auto px-2 py-1 text-xs"
                 onClick={() => setSelected(new Set())}
               >
-                Clear
+                {t('Clear')}
               </Button>
             </>
           )}
         </div>
       )}
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && <Alert kind="error">{t(error)}</Alert>}
 
       <div className="overflow-x-auto pb-2">
         {/* The room: walls around a floor. Seats side by side form long tables; empty cells are aisles. */}
@@ -194,7 +195,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
             className={`grid gap-x-0 gap-y-5 ${pending ? 'opacity-60' : ''}`}
             style={{ gridTemplateColumns: `repeat(${floor.cols}, 4rem)` }}
             role="grid"
-            aria-label={`${floor.name} seat map`}
+            aria-label={t('{floor} seat map', { floor: floor.name })}
           >
             {Array.from({ length: floor.rows * floor.cols }, (_, index) => {
               const row = Math.floor(index / floor.cols);
@@ -224,7 +225,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
                 <button
                   key={`${row}:${col}`}
                   type="button"
-                  title="Add a seat here"
+                  title={t('Add a seat here')}
                   aria-label={`Add a seat at row ${row + 1}, position ${col + 1}`}
                   disabled={pending}
                   onClick={() => act(() => addSeatAction(floor.id, row, col))}
@@ -239,7 +240,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
           </div>
           <div className="mt-4 flex justify-center">
             <span className="rounded-t-md border-x-2 border-t-2 border-zinc-400 bg-white px-6 py-0.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase dark:border-zinc-600 dark:bg-zinc-900">
-              Entrance
+              {t('Entrance')}
             </span>
           </div>
         </div>
@@ -276,7 +277,7 @@ export function SeatMap({ floor, canEdit }: { floor: Floor; canEdit: boolean }) 
         ].map((item) => (
           <li key={item.label} className="flex items-center gap-1">
             <SeatGlyph seat={item.seat as Seat} className="h-9 w-8" />
-            {item.label}
+            {t(item.label)}
           </li>
         ))}
       </ul>

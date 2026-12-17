@@ -5,12 +5,14 @@ import { ShiftTable } from '@/features/shifts/shift-table';
 import { can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
 import { getShifts } from '@/lib/setup-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Shifts · Library Management' };
 
 export default async function ShiftsPage({
   params,
 }: PageProps<'/dashboard/branches/[branchId]/shifts'>) {
+  const t = await getT();
   const { branchId } = await params;
   const { user } = await requireSession();
   const shifts = await getShifts(branchId);
@@ -18,18 +20,18 @@ export default async function ShiftsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <Card title="Shifts">
+      <Card title={t('Shifts')}>
         <ShiftTable shifts={shifts} canEdit={canEdit} />
       </Card>
       {canEdit && (
         <>
-          <Card title="Common shifts">
+          <Card title={t('Common shifts')}>
             <ShiftPresetsForm
               branchId={branchId}
               existingNames={shifts.map((shift) => shift.name)}
             />
           </Card>
-          <Card title="Custom shift">
+          <Card title={t('Custom shift')}>
             <AddShiftForm branchId={branchId} />
           </Card>
         </>

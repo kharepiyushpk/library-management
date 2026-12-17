@@ -6,6 +6,7 @@ import { MAX_IMPORT_ROWS, type BranchSummary, type ImportResult } from '@libms/s
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField, controlClass } from '@/components/ui/field';
+import { useT } from '@/lib/i18n/client';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -14,6 +15,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
  * saving; "Import" then saves the good rows. Changing the file or branch goes back to step one.
  */
 export function ImportForm({ branches }: { branches: BranchSummary[] }) {
+  const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
   const [branchId, setBranchId] = useState(branches[0]?.id ?? '');
   const [file, setFile] = useState<File | null>(null);
@@ -69,19 +71,21 @@ export function ImportForm({ branches }: { branches: BranchSummary[] }) {
       <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-300">
         <li>
           <a href="/files/student-import/template" className="font-medium underline">
-            Download the template
+            {t('Download the template')}
           </a>{' '}
           and fill one student per row. Name and Mobile are needed; other columns are optional.
           Dates like 15-08-2004 work.
         </li>
-        <li>Choose the branch and the file, then check it. Nothing is saved yet.</li>
-        <li>Fix the rows it lists, or import the good rows. Book seats from each profile later.</li>
+        <li>{t('Choose the branch and the file, then check it. Nothing is saved yet.')}</li>
+        <li>
+          {t('Fix the rows it lists, or import the good rows. Book seats from each profile later.')}
+        </li>
       </ol>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {branches.length > 1 && (
           <SelectField
-            label="Branch the students join"
+            label={t('Branch the students join')}
             name="branchId"
             value={branchId}
             onChange={(e) => {
@@ -127,17 +131,22 @@ export function ImportForm({ branches }: { branches: BranchSummary[] }) {
         </div>
       </div>
 
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && <Alert kind="error">{t(error)}</Alert>}
 
       {done && (
         <Alert kind="success">
-          {done.imported} student{done.imported === 1 ? '' : 's'} imported
-          {done.duplicates ? `; ${done.duplicates} already in the library were skipped` : ''}
+          {t(done.imported === 1 ? '{n} student imported' : '{n} students imported', {
+            n: done.imported,
+          })}
+          {done.duplicates
+            ? `; ${t('{n} already in the library were skipped', { n: done.duplicates })}`
+            : ''}
           {done.problems.length
-            ? `; ${done.problems.length} rows with mistakes were skipped`
-            : ''}.{' '}
+            ? `; ${t('{n} rows with mistakes were skipped', { n: done.problems.length })}`
+            : ''}
+          .{' '}
           <Link href="/dashboard/students" className="font-medium underline">
-            See the students
+            {t('See the students')}
           </Link>
         </Alert>
       )}
@@ -145,17 +154,22 @@ export function ImportForm({ branches }: { branches: BranchSummary[] }) {
       {checked && (
         <div className="flex flex-col gap-3">
           <Alert kind={checked.problems.length ? 'warning' : 'info'}>
-            {checked.total} rows read: {checked.imported} can be imported
-            {checked.duplicates ? `, ${checked.duplicates} already in the library (skipped)` : ''}
-            {checked.problems.length ? `, ${checked.problems.length} with mistakes (skipped)` : ''}.
+            {t('{total} rows read: {n} can be imported', { total: checked.total, n: checked.imported })}
+            {checked.duplicates
+              ? `, ${t('{n} already in the library (skipped)', { n: checked.duplicates })}`
+              : ''}
+            {checked.problems.length
+              ? `, ${t('{n} with mistakes (skipped)', { n: checked.problems.length })}`
+              : ''}
+            .
           </Alert>
           {checked.problems.length > 0 && (
             <div className="max-h-80 overflow-y-auto rounded-md border border-zinc-200 dark:border-zinc-800">
               <table className="w-full text-left text-sm">
                 <thead className="sticky top-0 bg-zinc-50 text-xs text-zinc-500 uppercase dark:bg-zinc-900">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Row</th>
-                    <th className="px-3 py-2 font-medium">What to fix</th>
+                    <th className="px-3 py-2 font-medium">{t('Row')}</th>
+                    <th className="px-3 py-2 font-medium">{t('What to fix')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -183,12 +197,12 @@ export function ImportForm({ branches }: { branches: BranchSummary[] }) {
           disabled={busy || !file}
           onClick={() => send(true)}
         >
-          {busy && !checked ? 'Checking…' : 'Check file'}
+          {busy && !checked ? t('Checking…') : t('Check file')}
         </Button>
         {checked && checked.imported > 0 && (
           <Button disabled={busy} onClick={() => send(false)}>
             {busy
-              ? 'Importing…'
+              ? t('Importing…')
               : `Import ${checked.imported} student${checked.imported === 1 ? '' : 's'}`}
           </Button>
         )}

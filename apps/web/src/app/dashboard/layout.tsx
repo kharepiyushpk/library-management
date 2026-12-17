@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { NavForUser } from '@/components/layout/nav-for-user';
 import { UserMenu } from '@/components/layout/user-menu';
+import { WithLocale } from '@/lib/i18n/with-locale';
 
 export default function DashboardLayout({ children }: LayoutProps<'/dashboard'>) {
   return (
@@ -14,17 +15,23 @@ export default function DashboardLayout({ children }: LayoutProps<'/dashboard'>)
           Library Management
         </Link>
         <Suspense fallback={<NavPlaceholder />}>
-          <NavForUser />
+          <WithLocale>
+            <NavForUser />
+          </WithLocale>
         </Suspense>
         <div className="md:mt-auto">
           <Suspense fallback={null}>
-            <UserMenu />
+            <WithLocale>
+              <UserMenu />
+            </WithLocale>
           </Suspense>
         </div>
       </aside>
       <main className="min-w-0 flex-1 bg-zinc-50 p-4 sm:p-6 lg:p-8 dark:bg-black">
         <div className="mx-auto w-full max-w-6xl">
-          <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>{children}</Suspense>
+          <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+            <WithLocale>{children}</WithLocale>
+          </Suspense>
         </div>
       </main>
     </div>

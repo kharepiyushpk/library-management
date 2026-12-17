@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { SelectField, TextAreaField } from '@/components/ui/field';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { sendNoticeAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 export function NoticeForm({
   branches,
@@ -23,6 +24,7 @@ export function NoticeForm({
   /** Active shifts of every branch. */
   shifts: Shift[];
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(sendNoticeAction, {});
   const { formProps, validateSubmit, errorsFor } = useFormValidation(noticeSchema);
   const e = errorsFor(state.fieldErrors);
@@ -40,15 +42,15 @@ export function NoticeForm({
       {...formProps}
       onSubmit={(event) => {
         if (!validateSubmit(event)) return;
-        if (!window.confirm('Send this notice on WhatsApp now?')) event.preventDefault();
+        if (!window.confirm(t('Send this notice on WhatsApp now?'))) event.preventDefault();
       }}
       className="flex flex-col gap-4"
     >
-      {state.error && <Alert kind="error">{state.error}</Alert>}
-      {state.success && <Alert kind="success">{state.success}</Alert>}
+      {state.error && <Alert kind="error">{t(state.error)}</Alert>}
+      {state.success && <Alert kind="success">{t(state.success)}</Alert>}
       <div className="grid gap-4 sm:grid-cols-3">
         <SelectField
-          label="Branch"
+          label={t('Branch')}
           name="branchId"
           value={branchId}
           onChange={(event) => setBranchId(event.target.value)}
@@ -62,7 +64,7 @@ export function NoticeForm({
           ))}
         </SelectField>
         <SelectField
-          label="Send to"
+          label={t('Send to')}
           name="audience"
           value={audience}
           onChange={(event) => setAudience(event.target.value as NoticeAudience)}
@@ -71,19 +73,19 @@ export function NoticeForm({
         >
           {NOTICE_AUDIENCES.map((a) => (
             <option key={a} value={a}>
-              {NOTICE_AUDIENCE_LABEL[a]}
+              {t(NOTICE_AUDIENCE_LABEL[a])}
             </option>
           ))}
         </SelectField>
         {audience === 'shift' && (
           <SelectField
-            label="Shift"
+            label={t('Shift')}
             name="shiftId"
             defaultValue={v.shiftId ?? ''}
             errors={e.shiftId}
             required
           >
-            <option value="">Pick a shift</option>
+            <option value="">{t('Pick a shift')}</option>
             {branchShifts.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} ({s.startTime}–{s.endTime})
@@ -94,21 +96,21 @@ export function NoticeForm({
       </div>
       <div>
         <TextAreaField
-          label="Notice"
+          label={t('Notice')}
           name="text"
           rows={3}
           defaultValue={v.text}
           errors={e.text}
           maxLength={NOTICE_MAX_LENGTH}
           hint={`${length}/${NOTICE_MAX_LENGTH} · Sent as one paragraph: “Notice from <library>: …”`}
-          placeholder="The library will be closed on Sunday for cleaning."
+          placeholder={t('The library will be closed on Sunday for cleaning.')}
           onInput={(event) => setLength(event.currentTarget.value.length)}
           required
         />
       </div>
       <div>
         <Button type="submit" disabled={pending}>
-          {pending ? 'Sending…' : 'Send notice'}
+          {pending ? t('Sending…') : t('Send notice')}
         </Button>
       </div>
     </form>

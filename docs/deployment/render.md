@@ -125,6 +125,19 @@ The data is all in Neon (photos and ID proofs are in R2, which keeps them on its
   Point `DATABASE_URL` at it and redeploy the API. Try one restore before going live, so the
   steps are known to work.
 
+## 2f. Row-level security (nothing to set)
+
+Postgres itself keeps each library's rows apart, as a second guard behind the API's own filters.
+The migration `20261217090000_sprint6_row_level_security` creates a role `libms_app` (no login,
+no bypass of the policies), lets the Neon login switch to it, and adds a policy to every table.
+The API then runs all its queries as `libms_app` with the signed-in user's library set.
+
+- Neon's owner login (`neondb_owner`) may create roles, so the migration runs as is.
+- At start the API checks that its queries run as `libms_app` and stops with a clear error if
+  not (see Troubleshooting).
+- Escape hatch only: `DATABASE_APP_ROLE` set to an empty value makes the API run as the login
+  itself, which skips the policies (the API's own filters still apply). The API logs a warning.
+
 ## 3. Check the deployment
 
 1. Open `https://libms-api.onrender.com/api/health` → `{"status":"ok","database":"up",...}`.
@@ -136,6 +149,7 @@ The data is all in Neon (photos and ID proofs are in R2, which keeps them on its
 6. Reports → Collection → **Download Excel** opens in Excel. Students → **Import from Excel** →
    download the template, fill two rows, **Check file**, **Import**.
 7. With `PLATFORM_ADMIN_EMAILS` set: Platform admin lists the libraries.
+8. Menu (bottom left) → **हिन्दी**: the screens switch to Hindi; **English** switches back.
 
 ## Updating
 
@@ -154,6 +168,8 @@ automatically when the API starts.
 | API logs `Invalid environment variables` about WhatsApp | `MESSAGING_DRIVER=live` without `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`.                                             |
 | Messages stay **Waiting**                               | The queue could not listen on the database: `DATABASE_URL` is Neon's pooled URL. Set `QUEUE_DATABASE_URL` to the direct one. |
 | Login succeeds but you land back on the login page      | Use the `https://` URL: login cookies are `Secure` in production.                                                            |
+| API logs `permission denied to set role "libms_app"` or `must run as "libms_app"` | The row-level security migration did not grant the role to this login. Run `GRANT libms_app TO <login>;` as the owner in Neon's SQL editor (section 2f). |
+| API logs `migrate deploy` failing with `permission denied to create role` | The login may not create roles. Create `libms_app` (`CREATE ROLE libms_app NOLOGIN NOBYPASSRLS;`) as a login that may, then redeploy. |
 
 ## To check after the first deploy
 

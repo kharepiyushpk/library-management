@@ -17,6 +17,8 @@ import { getDashboard } from '@/lib/daily-data';
 import { ROLE_LABEL, can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
 import { getBranches } from '@/lib/setup-data';
+import { getT } from '@/lib/i18n/server';
+import type { T } from '@/lib/i18n/translate';
 
 export const metadata: Metadata = { title: 'Overview · Library Management' };
 
@@ -26,23 +28,24 @@ const one = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) ?? '';
 
 /** "Cash ₹1,200 · UPI ₹800" */
-function byMode(modes: Dashboard['collection']['todayByMode'] | null) {
+function byMode(modes: Dashboard['collection']['todayByMode'] | null, t: T) {
   if (!modes) return null;
   const parts = PAYMENT_MODES.filter((mode) => modes[mode]).map(
-    (mode) => `${PAYMENT_MODE_LABEL[mode]} ${formatRupees(modes[mode]!)}`,
+    (mode) => `${t(PAYMENT_MODE_LABEL[mode])} ${formatRupees(modes[mode]!)}`,
   );
-  return parts.length ? parts.join(' · ') : 'Nothing yet';
+  return parts.length ? parts.join(' · ') : t('Nothing yet');
 }
 
 /** The owner's day at a glance: money, dues, seats, plans ending, who is inside. */
 export default async function DashboardPage({ searchParams }: PageProps<'/dashboard'>) {
+  const t = await getT();
   const params = await searchParams;
   const { user, library } = await requireSession();
   const branches = await getBranches();
   const greeting = (
     <PageHeader
-      title={`Namaste, ${user.name.split(' ')[0]}`}
-      description={`${library.name} · ${ROLE_LABEL[user.role]} · ${STATUS_LABEL[library.status]}`}
+      title={t('Namaste, {name}', { name: user.name.split(' ')[0] ?? '' })}
+      description={`${library.name} · ${t(ROLE_LABEL[user.role])} · ${t(STATUS_LABEL[library.status])}`}
     />
   );
 
@@ -50,15 +53,17 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
     return (
       <div className="flex max-w-3xl flex-col gap-6">
         {greeting}
-        <Card title="Set up your library">
+        <Card title={t('Set up your library')}>
           <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
             {can.manageBranches(user.role)
-              ? 'Add your branch, its seats, shifts and plans. It takes about 10 minutes.'
-              : 'You are not assigned to any branch yet. Ask the owner to assign you on the Staff page.'}
+              ? t('Add your branch, its seats, shifts and plans. It takes about 10 minutes.')
+              : t(
+                  'You are not assigned to any branch yet. Ask the owner to assign you on the Staff page.',
+                )}
           </p>
           {can.manageBranches(user.role) && (
             <Link href="/dashboard/setup" className={buttonClass()}>
-              Start setup
+              {t('Start setup')}
             </Link>
           )}
         </Card>
@@ -82,8 +87,8 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
 
       {branches.length > 1 && (
         <ChipLinks
-          label="Branch"
-          items={[{ id: '', name: 'All branches' }, ...branches].map((b) => ({
+          label={t('Branch')}
+          items={[{ id: '', name: t('All branches') }, ...branches].map((b) => ({
             href: b.id ? `/dashboard?branch=${b.id}` : '/dashboard',
             label: b.name,
             current: branchId === b.id,
@@ -92,24 +97,26 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
       )}
 
       {incomplete.length > 0 && can.editLayout(user.role) && (
-        <Card title="Finish setting up">
+        <Card title={t('Finish setting up')}>
           <ul className="flex flex-col gap-1 text-sm">
             {incomplete.map((branch) => (
               <li key={branch.id}>
-                {branch.name} still needs{' '}
-                {[
-                  branch.counts.seats === 0 && 'seats',
-                  branch.counts.shifts === 0 && 'shifts',
-                  branch.counts.plans === 0 && 'plans',
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
+                {t('{branch} still needs {items}', {
+                  branch: branch.name,
+                  items: [
+                    branch.counts.seats === 0 && t('seats'),
+                    branch.counts.shifts === 0 && t('shifts'),
+                    branch.counts.plans === 0 && t('plans'),
+                  ]
+                    .filter(Boolean)
+                    .join(', '),
+                })}
                 {' · '}
                 <Link
                   href={`/dashboard/setup?branch=${branch.id}&step=floors`}
                   className="font-medium underline underline-offset-4"
                 >
-                  continue setup
+                  {t('continue setup')}
                 </Link>
               </li>
             ))}
@@ -117,48 +124,50 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
         </Card>
       )}
 
-      <section aria-label="Today" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t('Today')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
-          label="Collected today"
+          label={t('Collected today')}
           value={formatRupees(data.collection.todayPaise)}
-          detail={`${data.collection.todayCount} payment${data.collection.todayCount === 1 ? '' : 's'} · ${byMode(data.collection.todayByMode)}`}
+          detail={`${t(data.collection.todayCount === 1 ? '{n} payment' : '{n} payments', { n: data.collection.todayCount })} · ${byMode(data.collection.todayByMode, t)}`}
           tone="good"
         />
         {data.collection.monthPaise !== null ? (
           <Stat
-            label="This month"
+            label={t('This month')}
             value={formatRupees(data.collection.monthPaise)}
-            detail={byMode(data.collection.monthByMode)}
+            detail={byMode(data.collection.monthByMode, t)}
           />
         ) : (
-          <Stat label="Students with a seat" value={data.students.active} />
+          <Stat label={t('Students with a seat')} value={data.students.active} />
         )}
         <Stat
-          label="Fees pending"
+          label={t('Fees pending')}
           value={formatRupees(data.dues.totalPaise)}
           tone={data.dues.overduePaise > 0 ? 'bad' : 'plain'}
           detail={
             <Link href="/dashboard/fees?bucket=overdue" className="underline underline-offset-2">
-              {formatRupees(data.dues.overduePaise)} overdue · {data.dues.defaulters} student
-              {data.dues.defaulters === 1 ? '' : 's'}
+              {t(data.dues.defaulters === 1 ? '{amount} overdue · {n} student' : '{amount} overdue · {n} students', {
+                amount: formatRupees(data.dues.overduePaise),
+                n: data.dues.defaulters,
+              })}
             </Link>
           }
         />
         <Stat
-          label="Inside now"
+          label={t('Inside now')}
           value={data.insideNow}
           detail={
             <Link href="/dashboard/attendance" className="underline underline-offset-2">
-              Open attendance
+              {t('Open attendance')}
             </Link>
           }
         />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card title="Seats taken today" className="lg:col-span-3">
+        <Card title={t('Seats taken today')} className="lg:col-span-3">
           {shifts.length === 0 ? (
-            <p className="text-sm text-zinc-500">No shifts yet.</p>
+            <p className="text-sm text-zinc-500">{t('No shifts yet.')}</p>
           ) : (
             <ul className="flex flex-col gap-4">
               {shifts.map((shift) => (
@@ -172,7 +181,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
                       </span>
                     </span>
                     <span className="text-zinc-600 tabular-nums dark:text-zinc-400">
-                      {shift.booked}/{shift.seats} · <strong>{shift.free} free</strong>
+                      {shift.booked}/{shift.seats} · <strong>{t('{n} free', { n: shift.free })}</strong>
                     </span>
                   </div>
                   <div
@@ -181,7 +190,7 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={shift.percent}
-                    aria-label={`${shift.name}: ${shift.percent}% booked`}
+                    aria-label={t('{shift}: {percent}% booked', { shift: shift.name, percent: shift.percent })}
                   >
                     <div
                       className={`h-full rounded-full ${shift.percent >= 90 ? 'bg-red-500' : shift.percent >= 60 ? 'bg-amber-500' : 'bg-emerald-500'}`}
@@ -194,12 +203,12 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
           )}
         </Card>
 
-        <Card title="Students" className="lg:col-span-2">
+        <Card title={t('Students')} className="lg:col-span-2">
           <dl className="grid grid-cols-3 gap-4 text-center">
             {[
-              ['With a seat', data.students.active],
-              ['Joined this month', data.students.admissionsThisMonth],
-              ['Left this month', data.students.leftThisMonth],
+              [t('With a seat'), data.students.active],
+              [t('Joined this month'), data.students.admissionsThisMonth],
+              [t('Left this month'), data.students.leftThisMonth],
             ].map(([label, value]) => (
               <div key={label} className="rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
                 <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
@@ -208,25 +217,25 @@ export default async function DashboardPage({ searchParams }: PageProps<'/dashbo
             ))}
           </dl>
           <Link href="/dashboard/students/new" className={`${buttonClass()} mt-4 w-full`}>
-            Admit a student
+            {t('Admit a student')}
           </Link>
         </Card>
       </div>
 
-      <Card title={`Plans ending in 7 days (${data.expiring.count})`}>
+      <Card title={t('Plans ending in 7 days ({n})', { n: data.expiring.count })}>
         {data.expiring.items.length === 0 ? (
           <p className="text-sm text-zinc-500">
-            No plan ends in the next 7 days without a renewal.
+            {t('No plan ends in the next 7 days without a renewal.')}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-zinc-500 uppercase">
                 <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                  <th className="py-2 pr-4 font-medium">Student</th>
-                  <th className="py-2 pr-4 font-medium">Mobile</th>
-                  <th className="py-2 pr-4 font-medium">Seat</th>
-                  <th className="py-2 font-medium">Ends</th>
+                  <th className="py-2 pr-4 font-medium">{t('Student')}</th>
+                  <th className="py-2 pr-4 font-medium">{t('Mobile')}</th>
+                  <th className="py-2 pr-4 font-medium">{t('Seat')}</th>
+                  <th className="py-2 font-medium">{t('Ends')}</th>
                 </tr>
               </thead>
               <tbody>

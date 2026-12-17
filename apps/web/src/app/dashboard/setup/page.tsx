@@ -10,6 +10,7 @@ import { ShiftTable } from '@/features/shifts/shift-table';
 import { can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
 import { getBranch, getBranches, getFloors, getPlans, getShifts } from '@/lib/setup-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Setup wizard · Library Management' };
 
@@ -21,7 +22,8 @@ const STEPS = [
 ] as const;
 type Step = (typeof STEPS)[number]['key'];
 
-function Stepper({ current, branchId }: { current: Step; branchId?: string }) {
+async function Stepper({ current, branchId }: { current: Step; branchId?: string }) {
+  const t = await getT();
   const currentIndex = STEPS.findIndex((step) => step.key === current);
   return (
     <ol className="flex flex-wrap gap-2 text-sm">
@@ -40,7 +42,7 @@ function Stepper({ current, branchId }: { current: Step; branchId?: string }) {
               {done ? '✓' : index + 1}
             </span>
             <span className={active ? 'font-medium' : 'text-zinc-600 dark:text-zinc-400'}>
-              {step.label}
+              {t(step.label)}
             </span>
           </>
         );
@@ -81,6 +83,7 @@ function NextLink({ href, children }: { href: string; children: React.ReactNode 
  * forms as the branch pages; the URL (?branch=…&step=…) keeps the place, so it can be left and resumed.
  */
 export default async function SetupPage({ searchParams }: PageProps<'/dashboard/setup'>) {
+  const t = await getT();
   const { user } = await requireSession();
   const query = await searchParams;
   const branchId = typeof query.branch === 'string' ? query.branch : undefined;
@@ -90,8 +93,10 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
 
   if (!can.editLayout(user.role)) {
     return (
-      <Card title="Setup wizard">
-        <p className="text-sm text-zinc-600">Only the owner or a manager can set up a branch.</p>
+      <Card title={t('Setup wizard')}>
+        <p className="text-sm text-zinc-600">
+          {t('Only the owner or a manager can set up a branch.')}
+        </p>
       </Card>
     );
   }
@@ -100,10 +105,10 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
     const branches = await getBranches();
     return (
       <div className="flex max-w-4xl flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Set up your library</h1>
+        <h1 className="text-2xl font-semibold">{t('Set up your library')}</h1>
         <Stepper current="branch" />
         {branches.length > 0 && (
-          <Card title="Continue with a branch">
+          <Card title={t('Continue with a branch')}>
             <ul className="flex flex-col gap-2 text-sm">
               {branches.map((branch) => (
                 <li key={branch.id}>
@@ -114,8 +119,7 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
                     {branch.name}
                   </Link>{' '}
                   <span className="text-zinc-500">
-                    · {branch.counts.seats} seats, {branch.counts.shifts} shifts,{' '}
-                    {branch.counts.plans} plans
+                    · {t('{seats} seats, {shifts} shifts, {plans} plans', branch.counts)}
                   </span>
                 </li>
               ))}
@@ -123,7 +127,7 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
           </Card>
         )}
         {can.manageBranches(user.role) && (
-          <Card title={branches.length ? 'Or add a new branch' : 'Step 1: your branch'}>
+          <Card title={branches.length ? t('Or add a new branch') : t('Step 1: your branch')}>
             <BranchForm next="setup" />
           </Card>
         )}
@@ -137,10 +141,9 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Set up {branch.name}</h1>
+        <h1 className="text-2xl font-semibold">{t('Set up {branch}', { branch: branch.name })}</h1>
         <p className="text-sm text-zinc-500">
-          {branch.counts.floors} floors · {branch.counts.seats} seats · {branch.counts.shifts}{' '}
-          shifts · {branch.counts.plans} plans
+          {t('{floors} floors · {seats} seats · {shifts} shifts · {plans} plans', branch.counts)}
         </p>
       </div>
       <Stepper current={step} branchId={branch.id} />
@@ -158,55 +161,63 @@ export default async function SetupPage({ searchParams }: PageProps<'/dashboard/
 }
 
 async function FloorsStep({ branchId, next }: { branchId: string; next: string }) {
+  const t = await getT();
   const floors = await getFloors(branchId);
   return (
     <>
       {floors.length > 0 && (
-        <Card title="Floors added">
+        <Card title={t('Floors added')}>
           <ul className="text-sm">
             {floors.map((floor) => (
               <li key={floor.id}>
-                <span className="font-medium">{floor.name}</span> · {floor.rows} × {floor.cols} grid
-                · {floor.seats.length} seats
+                <span className="font-medium">{floor.name}</span> ·{' '}
+                {t('{rows} × {cols} grid · {seats} seats', {
+                  rows: floor.rows,
+                  cols: floor.cols,
+                  seats: floor.seats.length,
+                })}
               </li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-zinc-500">
-            Fine-tune seats (AC, cabins, lockers, aisles) on the branch’s Floors page later.
+            {t('Fine-tune seats (AC, cabins, lockers, aisles) on the branch’s Floors page later.')}
           </p>
         </Card>
       )}
       <Card
         title={
-          floors.length ? 'Add another floor or hall' : 'Step 2: a floor or hall and its seats'
+          floors.length
+            ? t('Add another floor or hall')
+            : t('Step 2: a floor or hall and its seats')
         }
       >
         <AddFloorForm
           branchId={branchId}
-          suggestedName={floors.length ? `Floor ${floors.length + 1}` : 'Ground floor'}
+          suggestedName={floors.length ? `Floor ${floors.length + 1}` : t('Ground floor')}
         />
       </Card>
-      {floors.length > 0 && <NextLink href={next}>Next: shifts →</NextLink>}
+      {floors.length > 0 && <NextLink href={next}>{t('Next: shifts →')}</NextLink>}
     </>
   );
 }
 
 async function ShiftsStep({ branchId, next }: { branchId: string; next: string }) {
+  const t = await getT();
   const shifts = await getShifts(branchId);
   return (
     <>
-      <Card title="Step 3: pick the shifts you sell">
+      <Card title={t('Step 3: pick the shifts you sell')}>
         <ShiftPresetsForm branchId={branchId} existingNames={shifts.map((shift) => shift.name)} />
       </Card>
-      <Card title="Custom shift">
+      <Card title={t('Custom shift')}>
         <AddShiftForm branchId={branchId} />
       </Card>
       {shifts.length > 0 && (
-        <Card title="Shifts added">
+        <Card title={t('Shifts added')}>
           <ShiftTable shifts={shifts} canEdit />
         </Card>
       )}
-      {shifts.length > 0 && <NextLink href={next}>Next: plans →</NextLink>}
+      {shifts.length > 0 && <NextLink href={next}>{t('Next: plans →')}</NextLink>}
     </>
   );
 }
@@ -220,26 +231,27 @@ async function PlansStep({
   canSetPrices: boolean;
   done: string;
 }) {
+  const t = await getT();
   const [plans, shifts] = await Promise.all([getPlans(branchId), getShifts(branchId)]);
   return (
     <>
       {canSetPrices ? (
-        <Card title="Step 4: plans and fees">
+        <Card title={t('Step 4: plans and fees')}>
           <AddPlanForm branchId={branchId} shifts={shifts} />
         </Card>
       ) : (
-        <Card title="Step 4: plans and fees">
+        <Card title={t('Step 4: plans and fees')}>
           <p className="text-sm text-zinc-600">
-            Only the owner sets prices. Ask the owner to add plans.
+            {t('Only the owner sets prices. Ask the owner to add plans.')}
           </p>
         </Card>
       )}
       {plans.length > 0 && (
-        <Card title="Plans added">
+        <Card title={t('Plans added')}>
           <PlanTable plans={plans} canEdit={canSetPrices} />
         </Card>
       )}
-      {plans.length > 0 && <NextLink href={done}>Finish: see the seat map →</NextLink>}
+      {plans.length > 0 && <NextLink href={done}>{t('Finish: see the seat map →')}</NextLink>}
     </>
   );
 }

@@ -14,6 +14,7 @@ import { SelectField, TextField } from '@/components/ui/field';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { runRemindersAction, saveMessagingSettingsAction } from './actions';
 import { settingsInput } from './form-input';
+import { useT } from '@/lib/i18n/client';
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 6); // 6 AM … 9 PM
 const hourLabel = (hour: number) =>
@@ -26,6 +27,7 @@ export function MessagingSettingsForm({
   settings: MessagingSettings;
   editable: boolean;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(saveMessagingSettingsAction, {});
   const { formProps, validateSubmit, errorsFor } = useFormValidation(messagingSettingsSchema, {
     toInput: settingsInput,
@@ -36,17 +38,17 @@ export function MessagingSettingsForm({
 
   return (
     <form action={action} {...formProps} onSubmit={validateSubmit} className="flex flex-col gap-5">
-      {state.error && <Alert kind="error">{state.error}</Alert>}
-      {state.success && <Alert kind="success">{state.success}</Alert>}
+      {state.error && <Alert kind="error">{t(state.error)}</Alert>}
+      {state.success && <Alert kind="success">{t(state.success)}</Alert>}
       <fieldset disabled={!editable} className="flex flex-col gap-5">
         <Checkbox
           name="remindersOn"
-          label="Send fee and plan-ending reminders every day"
+          label={t('Send fee and plan-ending reminders every day')}
           defaultChecked={v ? v.remindersOn === 'true' : settings.remindersOn}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
-            label="Language"
+            label={t('Language')}
             name="language"
             defaultValue={v?.language ?? settings.language}
             errors={e.language}
@@ -54,16 +56,16 @@ export function MessagingSettingsForm({
           >
             {MESSAGE_LANGUAGES.map((language) => (
               <option key={language} value={language}>
-                {MESSAGE_LANGUAGE_LABEL[language]}
+                {t(MESSAGE_LANGUAGE_LABEL[language])}
               </option>
             ))}
           </SelectField>
           <SelectField
-            label="Send at"
+            label={t('Send at')}
             name="sendHour"
             defaultValue={v?.sendHour ?? String(settings.sendHour)}
             errors={e.sendHour}
-            hint="India time, every day."
+            hint={t('India time, every day.')}
             required
           >
             {HOURS.map((hour) => (
@@ -73,39 +75,39 @@ export function MessagingSettingsForm({
             ))}
           </SelectField>
           <TextField
-            label="Fee reminder: days before the due date"
+            label={t('Fee reminder: days before the due date')}
             name="feeDaysBefore"
             defaultValue={v?.feeDaysBefore ?? days(settings.feeDaysBefore)}
             errors={e.feeDaysBefore}
-            hint="Comma-separated, e.g. 3, 1, 0 (0 = on the due date). Up to 5."
+            hint={t('Comma-separated, e.g. 3, 1, 0 (0 = on the due date). Up to 5.')}
             inputMode="numeric"
           />
           <TextField
-            label="Fee reminder: days after the due date (while unpaid)"
+            label={t('Fee reminder: days after the due date (while unpaid)')}
             name="feeDaysAfter"
             defaultValue={v?.feeDaysAfter ?? days(settings.feeDaysAfter)}
             errors={e.feeDaysAfter}
-            hint="e.g. 1, 3, 7. Leave empty for none."
+            hint={t('e.g. 1, 3, 7. Leave empty for none.')}
             inputMode="numeric"
           />
           <TextField
-            label="Plan ending: days before the last day"
+            label={t('Plan ending: days before the last day')}
             name="expiryDaysBefore"
             defaultValue={v?.expiryDaysBefore ?? days(settings.expiryDaysBefore)}
             errors={e.expiryDaysBefore}
-            hint="Only for plans not renewed yet. e.g. 3, 1."
+            hint={t('Only for plans not renewed yet. e.g. 3, 1.')}
             inputMode="numeric"
           />
         </div>
         <div className="flex flex-col gap-2">
           <Checkbox
             name="welcomeOn"
-            label="Welcome message after admission"
+            label={t('Welcome message after admission')}
             defaultChecked={v ? v.welcomeOn === 'true' : settings.welcomeOn}
           />
           <Checkbox
             name="receiptOn"
-            label="Receipt message after each payment"
+            label={t('Receipt message after each payment')}
             defaultChecked={v ? v.receiptOn === 'true' : settings.receiptOn}
           />
         </div>
@@ -113,12 +115,12 @@ export function MessagingSettingsForm({
       {editable ? (
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saving…' : 'Save settings'}
+            {pending ? t('Saving…') : t('Save settings')}
           </Button>
           <RunNow />
         </div>
       ) : (
-        <p className="text-sm text-zinc-500">Only the owner can change these settings.</p>
+        <p className="text-sm text-zinc-500">{t('Only the owner can change these settings.')}</p>
       )}
     </form>
   );
@@ -126,6 +128,7 @@ export function MessagingSettingsForm({
 
 /** Today's reminders now, instead of at the set hour (none goes twice). */
 function RunNow() {
+  const t = useT();
   const [pending, start] = useTransition();
   const [result, setResult] = useState<{ error?: string; success?: string }>({});
   return (
@@ -135,10 +138,10 @@ function RunNow() {
         disabled={pending}
         onClick={() => start(async () => setResult(await runRemindersAction()))}
       >
-        {pending ? 'Sending…' : "Send today's reminders now"}
+        {pending ? t('Sending…') : t("Send today's reminders now")}
       </Button>
-      {result.error && <span className="text-sm text-red-600">{result.error}</span>}
-      {result.success && <span className="text-sm text-emerald-700">{result.success}</span>}
+      {result.error && <span className="text-sm text-red-600">{t(result.error)}</span>}
+      {result.success && <span className="text-sm text-emerald-700">{t(result.success)}</span>}
     </>
   );
 }

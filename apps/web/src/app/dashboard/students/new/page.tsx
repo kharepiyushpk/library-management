@@ -4,21 +4,23 @@ import { todayInIndia } from '@libms/shared';
 import { Card } from '@/components/ui/card';
 import { AdmissionForm } from '@/features/students/admission-form';
 import { getBranches, getPlans } from '@/lib/setup-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Admit a student · Library Management' };
 
 export default async function NewStudentPage({
   searchParams,
 }: PageProps<'/dashboard/students/new'>) {
+  const t = await getT();
   const { branch } = await searchParams;
   const branches = (await getBranches()).filter((b) => b.isActive);
   if (branches.length === 0) {
     return (
-      <Card title="Admit a student">
+      <Card title={t('Admit a student')}>
         <p className="text-sm">
-          Set up a branch with seats, shifts and plans first.{' '}
+          {t('Set up a branch with seats, shifts and plans first.')}{' '}
           <Link href="/dashboard/setup" className="underline">
-            Open the setup wizard
+            {t('Open the setup wizard')}
           </Link>
         </p>
       </Card>
@@ -30,13 +32,13 @@ export default async function NewStudentPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Admit a student</h1>
+        <h1 className="text-xl font-semibold">{t('Admit a student')}</h1>
         <Link href="/dashboard/students" className="text-sm underline">
-          Back to students
+          {t('Back to students')}
         </Link>
       </div>
       {branches.length > 1 && (
-        <nav className="flex flex-wrap gap-1" aria-label="Branch">
+        <nav className="flex flex-wrap gap-1" aria-label={t('Branch')}>
           {branches.map((b) => (
             <Link
               key={b.id}

@@ -28,6 +28,7 @@ import {
   voidAction,
 } from './actions';
 import { PaymentStateBadge } from './fee-badges';
+import { useT } from '@/lib/i18n/client';
 
 const input =
   'rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-900';
@@ -49,6 +50,7 @@ export function FeesPanel({
   canAdjust: boolean;
   canVoid: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState<Open>(null);
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<{ text: string; paymentId?: string }>();
@@ -79,7 +81,7 @@ export function FeesPanel({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-8 text-sm">
         <div>
-          <p className="text-xs text-zinc-500">Due now</p>
+          <p className="text-xs text-zinc-500">{t('Due now')}</p>
           <p
             className={`text-xl font-semibold ${fees.duePaise > 0 ? 'text-red-700 dark:text-red-400' : ''}`}
           >
@@ -87,14 +89,14 @@ export function FeesPanel({
           </p>
         </div>
         <div>
-          <p className="text-xs text-zinc-500">Next due date</p>
+          <p className="text-xs text-zinc-500">{t('Next due date')}</p>
           <p className="text-xl font-semibold">
             {fees.nextDueDate ? formatDate(fees.nextDueDate) : '—'}
           </p>
         </div>
       </div>
 
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && <Alert kind="error">{t(error)}</Alert>}
       {done && (
         <Alert kind="success">
           {done.text}{' '}
@@ -104,7 +106,7 @@ export function FeesPanel({
               className="font-medium underline"
               target="_blank"
             >
-              Open the receipt
+              {t('Open the receipt')}
             </Link>
           )}
         </Alert>
@@ -123,16 +125,16 @@ export function FeesPanel({
             variant="secondary"
             className={small}
             disabled={pending}
-            onClick={() => act(() => invoiceBookingAction(booking.id), 'Invoice raised.')}
+            onClick={() => act(() => invoiceBookingAction(booking.id), t('Invoice raised.'))}
           >
-            Raise invoice
+            {t('Raise invoice')}
           </Button>
         </div>
       ))}
 
       {fees.invoices.length === 0 && uninvoiced.length === 0 && (
         <p className="text-sm text-zinc-500">
-          No invoices yet. Booking a seat raises one from the plan.
+          {t('No invoices yet. Booking a seat raises one from the plan.')}
         </p>
       )}
 
@@ -159,10 +161,10 @@ export function FeesPanel({
           onAdjust={(kind, values) =>
             act(
               () => adjustInvoiceAction(invoice.id, kind, values),
-              kind === 'discount' ? 'Discount added.' : 'Late fee added.',
+              kind === 'discount' ? t('Discount added.') : t('Late fee added.'),
             )
           }
-          onRemind={() => act(() => remindInvoiceAction(invoice.id), 'Reminder sent.')}
+          onRemind={() => act(() => remindInvoiceAction(invoice.id), t('Reminder sent.'))}
           onVoidInvoice={() => voidIt('invoices', invoice.id, formatInvoiceNo(invoice.invoiceNo))}
           onVoidPayment={(id, receiptNo) => voidIt('payments', id, formatReceiptNo(receiptNo))}
         />
@@ -204,6 +206,7 @@ function InvoiceCard({
   onVoidInvoice: () => void;
   onVoidPayment: (id: string, receiptNo: number) => void;
 }) {
+  const t = useT();
   const isOpen = invoice.status === 'OPEN';
   return (
     <section className="rounded-md border border-zinc-200 dark:border-zinc-800">
@@ -216,9 +219,9 @@ function InvoiceCard({
           </span>
         </div>
         <div className="text-right text-sm">
-          <span className="text-zinc-500">Total</span> {formatRupees(invoice.totalPaise)}
-          <span className="ml-3 text-zinc-500">Paid</span> {formatRupees(invoice.paidPaise)}
-          <span className="ml-3 text-zinc-500">Due</span>{' '}
+          <span className="text-zinc-500">{t('Total')}</span> {formatRupees(invoice.totalPaise)}
+          <span className="ml-3 text-zinc-500">{t('Paid')}</span> {formatRupees(invoice.paidPaise)}
+          <span className="ml-3 text-zinc-500">{t('Due')}</span>{' '}
           <strong className={invoice.duePaise > 0 ? 'text-red-700 dark:text-red-400' : ''}>
             {formatRupees(invoice.duePaise)}
           </strong>
@@ -249,7 +252,7 @@ function InvoiceCard({
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span className={p.voided ? 'text-zinc-400 line-through' : ''}>
                   {formatReceiptNo(p.receiptNo)} · {formatDate(p.paidOn)} ·{' '}
-                  {PAYMENT_MODE_LABEL[p.mode]}
+                  {t(PAYMENT_MODE_LABEL[p.mode])}
                   {p.reference && ` (${p.reference})`} ·{' '}
                   <strong>{formatRupees(p.amountPaise)}</strong>
                   {p.receivedByName && (
@@ -266,7 +269,7 @@ function InvoiceCard({
                         target="_blank"
                         className="text-xs underline"
                       >
-                        Receipt
+                        {t('Receipt')}
                       </Link>
                       {canVoid && (
                         <button
@@ -274,7 +277,7 @@ function InvoiceCard({
                           className="text-xs text-red-700 underline"
                           onClick={() => onVoidPayment(p.id, p.receiptNo)}
                         >
-                          Void
+                          {t('Void')}
                         </button>
                       )}
                     </>
@@ -293,7 +296,7 @@ function InvoiceCard({
           <div className="flex flex-wrap gap-2">
             {invoice.duePaise > 0 && (
               <Button className={small} onClick={() => onOpen('pay')}>
-                Record payment
+                {t('Record payment')}
               </Button>
             )}
             {invoice.duePaise > 0 && (
@@ -302,24 +305,24 @@ function InvoiceCard({
                 className={small}
                 disabled={pending}
                 onClick={onRemind}
-                title="Send the fee reminder on WhatsApp now"
+                title={t('Send the fee reminder on WhatsApp now')}
               >
-                Send reminder
+                {t('Send reminder')}
               </Button>
             )}
             {canAdjust && invoice.duePaise > 0 && (
               <Button variant="secondary" className={small} onClick={() => onOpen('discount')}>
-                Discount / waive
+                {t('Discount / waive')}
               </Button>
             )}
             {canAdjust && (
               <Button variant="secondary" className={small} onClick={() => onOpen('late-fee')}>
-                Late fee
+                {t('Late fee')}
               </Button>
             )}
             {canVoid && invoice.paidPaise === 0 && (
               <Button variant="danger" className={small} disabled={pending} onClick={onVoidInvoice}>
-                Void invoice
+                {t('Void invoice')}
               </Button>
             )}
           </div>
@@ -400,6 +403,7 @@ function PaymentForm({
     note: string;
   }) => void;
 }) {
+  const t = useT();
   const [mode, setMode] = useState('CASH');
   const { formProps, validateSubmit, errorsFor } = useFormValidation(
     recordPaymentSchema,
@@ -424,7 +428,7 @@ function PaymentForm({
         });
       }}
     >
-      <Inline label="Amount (₹)" name="amount" errors={e.amount}>
+      <Inline label={t('Amount (₹)')} name="amount" errors={e.amount}>
         <input
           id="amount"
           name="amount"
@@ -435,7 +439,7 @@ function PaymentForm({
           {...invalid('amount', e.amount)}
         />
       </Inline>
-      <Inline label="Mode" name="mode" errors={e.mode}>
+      <Inline label={t('Mode')} name="mode" errors={e.mode}>
         <select
           id="mode"
           name="mode"
@@ -445,13 +449,13 @@ function PaymentForm({
         >
           {PAYMENT_MODES.map((m) => (
             <option key={m} value={m}>
-              {PAYMENT_MODE_LABEL[m]}
+              {t(PAYMENT_MODE_LABEL[m])}
             </option>
           ))}
         </select>
       </Inline>
       {mode !== 'CASH' && (
-        <Inline label="Transaction / ref no." name="reference" errors={e.reference}>
+        <Inline label={t('Transaction / ref no.')} name="reference" errors={e.reference}>
           <input
             id="reference"
             name="reference"
@@ -461,7 +465,7 @@ function PaymentForm({
           />
         </Inline>
       )}
-      <Inline label="Paid on" name="paidOn" errors={e.paidOn}>
+      <Inline label={t('Paid on')} name="paidOn" errors={e.paidOn}>
         <input
           id="paidOn"
           name="paidOn"
@@ -472,7 +476,7 @@ function PaymentForm({
           {...invalid('paidOn', e.paidOn)}
         />
       </Inline>
-      <Inline label="Note" name="note" errors={e.note}>
+      <Inline label={t('Note')} name="note" errors={e.note}>
         <input
           id="note"
           name="note"
@@ -483,10 +487,10 @@ function PaymentForm({
       </Inline>
       <div className="flex gap-2 self-end">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : 'Save payment'}
+          {pending ? t('Saving…') : t('Save payment')}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Close
+          {t('Close')}
         </Button>
       </div>
       <p className="w-full text-xs text-zinc-500">
@@ -509,6 +513,7 @@ function AdjustForm({
   onCancel: () => void;
   onSubmit: (values: { amount: string; reason: string }) => void;
 }) {
+  const t = useT();
   const [amount, setAmount] = useState('');
   const { formProps, validateSubmit, errorsFor } = useFormValidation(
     invoiceAdjustmentSchema,
@@ -527,7 +532,7 @@ function AdjustForm({
       }}
     >
       <Inline
-        label={`${kind === 'discount' ? 'Discount' : 'Late fee'} (₹)`}
+        label={`${kind === 'discount' ? t('Discount') : t('Late fee')} (₹)`}
         name="amount"
         errors={e.amount}
       >
@@ -542,14 +547,16 @@ function AdjustForm({
           {...invalid('amount', e.amount)}
         />
       </Inline>
-      <Inline label="Reason" name="reason" errors={e.reason}>
+      <Inline label={t('Reason')} name="reason" errors={e.reason}>
         <input
           id="reason"
           name="reason"
           className={`${input} w-64`}
           maxLength={200}
           placeholder={
-            kind === 'discount' ? 'Sibling, topper, festival offer…' : 'Paid after the due date'
+            kind === 'discount'
+              ? t('Sibling, topper, festival offer…')
+              : t('Paid after the due date')
           }
           {...invalid('reason', e.reason)}
         />
@@ -566,10 +573,10 @@ function AdjustForm({
           </Button>
         )}
         <Button type="submit" disabled={pending}>
-          {kind === 'discount' ? 'Give discount' : 'Add late fee'}
+          {kind === 'discount' ? t('Give discount') : t('Add late fee')}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Close
+          {t('Close')}
         </Button>
       </div>
     </form>

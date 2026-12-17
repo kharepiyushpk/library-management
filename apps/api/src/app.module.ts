@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { BullModule } from '@nestjs/bullmq';
 import { StorageModule } from '@nestjs/storage';
+import { TenantInterceptor } from './common/tenant/tenant.interceptor.js';
 import { validateEnv, type Env } from './config/env.js';
 import { PrismaModule } from './database/prisma.module.js';
 import { ActivityModule } from './modules/activity/activity.module.js';
@@ -56,5 +58,7 @@ import { StaffModule } from './modules/staff/staff.module.js';
     AdminModule,
     JobsModule,
   ],
+  // Every handler runs as the signed-in user's library: row-level security in Postgres.
+  providers: [{ provide: APP_INTERCEPTOR, useClass: TenantInterceptor }],
 })
 export class AppModule {}

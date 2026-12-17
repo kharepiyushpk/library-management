@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { checkInAction, checkOutAction, type CheckResult } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 /** Check in / check out at the desk, with what to tell the student (fee due) right after. */
 export function CheckButton({
@@ -16,6 +17,7 @@ export function CheckButton({
   inside: boolean;
   size?: 'sm' | 'md';
 }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [result, setResult] = useState<CheckResult | null>(null);
   const run = () =>
@@ -33,12 +35,12 @@ export function CheckButton({
         disabled={pending}
         onClick={run}
       >
-        {pending ? 'Saving…' : inside ? 'Check out' : 'Check in'}
+        {pending ? t('Saving…') : inside ? t('Check out') : t('Check in')}
       </Button>
       <p role="status" aria-live="polite" className="max-w-56 text-right text-xs">
-        {result?.error && <span className="text-red-600">{result.error}</span>}
-        {result?.success && <span className="text-emerald-700">{result.success}</span>}
-        {result?.warning && <span className="block text-amber-700">{result.warning}</span>}
+        {result?.error && <span className="text-red-600">{t(result.error)}</span>}
+        {result?.success && <span className="text-emerald-700">{t(result.success)}</span>}
+        {result?.warning && <span className="block text-amber-700">{t(result.warning)}</span>}
       </p>
     </div>
   );

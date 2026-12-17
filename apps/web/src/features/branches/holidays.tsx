@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { addHolidayAction, removeHolidayAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 const dateFormat = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short',
@@ -25,6 +26,7 @@ export function Holidays({
   holidays: Holiday[];
   canEdit: boolean;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState(addHolidayAction.bind(null, branchId), {});
   const v = state.values ?? {};
   const { formProps, validateSubmit, errorsFor } = useFormValidation(createHolidaySchema);
@@ -32,7 +34,7 @@ export function Holidays({
   return (
     <div className="flex flex-col gap-4">
       {holidays.length === 0 ? (
-        <p className="text-sm text-zinc-500">No holidays added.</p>
+        <p className="text-sm text-zinc-500">{t('No holidays added.')}</p>
       ) : (
         <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-900">
           {holidays.map((holiday) => (
@@ -44,7 +46,7 @@ export function Holidays({
               {canEdit && (
                 <form action={removeHolidayAction.bind(null, holiday.id)}>
                   <Button type="submit" variant="secondary" className="px-2 py-1 text-xs">
-                    Remove
+                    {t('Remove')}
                   </Button>
                 </form>
               )}
@@ -60,7 +62,7 @@ export function Holidays({
           className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end"
         >
           <TextField
-            label="Date"
+            label={t('Date')}
             name="date"
             type="date"
             defaultValue={v.date}
@@ -68,19 +70,19 @@ export function Holidays({
             required
           />
           <TextField
-            label="Occasion"
+            label={t('Occasion')}
             name="name"
             defaultValue={v.name}
             errors={e.name}
-            placeholder="Diwali"
+            placeholder={t('Diwali')}
             required
           />
           <Button type="submit" disabled={pending}>
-            Add holiday
+            {t('Add holiday')}
           </Button>
           {state.error && (
             <div className="sm:col-span-3">
-              <Alert kind="error">{state.error}</Alert>
+              <Alert kind="error">{t(state.error)}</Alert>
             </div>
           )}
         </form>

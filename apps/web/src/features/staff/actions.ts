@@ -3,6 +3,7 @@
 import { refresh } from 'next/cache';
 import { createStaffSchema, resetStaffPasswordSchema } from '@libms/shared';
 import { ApiError, apiFetch } from '@/lib/api';
+import { getT } from '@/lib/i18n/server';
 import { fieldErrorsOf, formValues, type FormState } from '@/lib/form-state';
 import { getAccessToken } from '@/lib/session';
 
@@ -21,7 +22,7 @@ export async function createStaffAction(_prev: FormState, formData: FormData): P
     return { error: messageOf(error), values };
   }
   refresh();
-  return { success: `${parsed.data.name} can now log in.` };
+  return { success: (await getT())('{name} can now log in.', { name: parsed.data.name }) };
 }
 
 export async function setStaffBranchesAction(

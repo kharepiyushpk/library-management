@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/field';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { deleteFloorAction, updateFloorAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 export function FloorSettingsForm({ floor }: { floor: Floor }) {
+  const t = useT();
   const [state, action, pending] = useActionState(updateFloorAction.bind(null, floor.id), {});
   const [deleting, startDelete] = useTransition();
   const v = state.values ?? {};
@@ -36,9 +38,14 @@ export function FloorSettingsForm({ floor }: { floor: Floor }) {
       onSubmit={validateSubmit}
       className="grid gap-3 sm:grid-cols-[1fr_6rem_6rem_auto_auto] sm:items-end"
     >
-      <TextField label="Name" name="name" defaultValue={v.name ?? floor.name} errors={e.name} />
       <TextField
-        label="Rows"
+        label={t('Name')}
+        name="name"
+        defaultValue={v.name ?? floor.name}
+        errors={e.name}
+      />
+      <TextField
+        label={t('Rows')}
         name="rows"
         type="number"
         min={1}
@@ -47,7 +54,7 @@ export function FloorSettingsForm({ floor }: { floor: Floor }) {
         errors={e.rows}
       />
       <TextField
-        label="Per row"
+        label={t('Per row')}
         name="cols"
         type="number"
         min={1}
@@ -56,10 +63,10 @@ export function FloorSettingsForm({ floor }: { floor: Floor }) {
         errors={e.cols}
       />
       <Button type="submit" variant="secondary" disabled={pending}>
-        Save
+        {t('Save')}
       </Button>
       <Button type="button" variant="danger" disabled={deleting} onClick={remove}>
-        Delete floor
+        {t('Delete floor')}
       </Button>
       {(state.error || state.success) && (
         <div className="sm:col-span-5">

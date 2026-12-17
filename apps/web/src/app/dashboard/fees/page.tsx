@@ -18,6 +18,7 @@ import { RemindButton } from '@/features/messages/remind-button';
 import { getDues, getFeeSettings, getPayments } from '@/lib/fee-data';
 import { requireSession } from '@/lib/session';
 import { getBranches } from '@/lib/setup-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Fees · Library Management' };
 
@@ -35,6 +36,7 @@ const chip = (active: boolean) =>
 
 /** Dues to chase (overdue, today, next 7 days) and money collected. */
 export default async function FeesPage({ searchParams }: PageProps<'/dashboard/fees'>) {
+  const t = await getT();
   const params = await searchParams;
   const { user } = await requireSession();
   const branches = await getBranches();
@@ -59,7 +61,7 @@ export default async function FeesPage({ searchParams }: PageProps<'/dashboard/f
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-semibold">Fees</h1>
+      <h1 className="text-xl font-semibold">{t('Fees')}</h1>
       <nav className="flex flex-wrap items-center gap-1 border-b border-zinc-200 dark:border-zinc-800">
         {(['dues', 'collection'] as const).map((tab) => (
           <Link
@@ -72,12 +74,12 @@ export default async function FeesPage({ searchParams }: PageProps<'/dashboard/f
                 : 'border-transparent text-zinc-600 dark:text-zinc-400'
             }`}
           >
-            {tab === 'dues' ? 'Dues' : staff ? "Today's collection" : 'Collection'}
+            {tab === 'dues' ? t('Dues') : staff ? "Today's collection" : t('Collection')}
           </Link>
         ))}
         {branches.length > 1 && (
           <span className="ml-auto flex flex-wrap gap-1 pb-1">
-            {[{ id: '', name: 'All branches' }, ...branches].map((b) => (
+            {[{ id: '', name: t('All branches') }, ...branches].map((b) => (
               <Link
                 key={b.id}
                 href={href({ branch: b.id, page: '' })}
@@ -103,7 +105,7 @@ export default async function FeesPage({ searchParams }: PageProps<'/dashboard/f
       )}
 
       {user.role === 'OWNER' && (
-        <Card title="Discount limit for managers">
+        <Card title={t('Discount limit for managers')}>
           <DiscountLimitForm limitPaise={(await getFeeSettings()).managerDiscountLimitPaise} />
         </Card>
       )}
@@ -124,12 +126,13 @@ async function Dues({
   href: (change: Record<string, string | number>) => string;
   showBranch: boolean;
 }) {
+  const t = await getT();
   const dues = await getDues(branchId, bucket, page);
   const pages = Math.max(1, Math.ceil(dues.total / dues.pageSize));
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex flex-wrap gap-1" aria-label="Dues">
+        <nav className="flex flex-wrap gap-1" aria-label={t('Dues')}>
           {DUE_BUCKETS.map((b) => (
             <Link
               key={b}
@@ -137,32 +140,32 @@ async function Dues({
               aria-current={b === bucket ? 'page' : undefined}
               className={chip(b === bucket)}
             >
-              {DUE_BUCKET_LABEL[b]}
+              {t(DUE_BUCKET_LABEL[b])}
             </Link>
           ))}
         </nav>
         <p className="text-sm">
-          {dues.total} invoice{dues.total === 1 ? '' : 's'} ·{' '}
+          {t(dues.total === 1 ? '{n} invoice' : '{n} invoices', { n: dues.total })} ·{' '}
           <strong className="text-red-700 dark:text-red-400">{formatRupees(dues.duePaise)}</strong>{' '}
-          due
+          {t('due')}
         </p>
       </div>
       {dues.items.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nothing here.</p>
+        <p className="text-sm text-zinc-500">{t('Nothing here.')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-zinc-200 text-xs text-zinc-500 uppercase dark:border-zinc-800">
               <tr>
-                <th className="py-2 pr-4 font-medium">Student</th>
-                <th className="py-2 pr-4 font-medium">Mobile</th>
-                <th className="py-2 pr-4 font-medium">Invoice</th>
-                <th className="py-2 pr-4 font-medium">Due date</th>
-                <th className="py-2 pr-4 text-right font-medium">Paid</th>
-                <th className="py-2 pr-4 text-right font-medium">Due</th>
-                {showBranch && <th className="py-2 pr-4 font-medium">Branch</th>}
+                <th className="py-2 pr-4 font-medium">{t('Student')}</th>
+                <th className="py-2 pr-4 font-medium">{t('Mobile')}</th>
+                <th className="py-2 pr-4 font-medium">{t('Invoice')}</th>
+                <th className="py-2 pr-4 font-medium">{t('Due date')}</th>
+                <th className="py-2 pr-4 text-right font-medium">{t('Paid')}</th>
+                <th className="py-2 pr-4 text-right font-medium">{t('Due')}</th>
+                {showBranch && <th className="py-2 pr-4 font-medium">{t('Branch')}</th>}
                 <th className="py-2">
-                  <span className="sr-only">WhatsApp reminder</span>
+                  <span className="sr-only">{t('WhatsApp reminder')}</span>
                 </th>
               </tr>
             </thead>
@@ -188,7 +191,7 @@ async function Dues({
                     {formatDate(d.dueDate)}
                     {d.daysOverdue > 0 && (
                       <span className="ml-2 text-xs font-medium text-red-700 dark:text-red-400">
-                        {d.daysOverdue} days late
+                        {t('{n} days late', { n: d.daysOverdue })}
                       </span>
                     )}
                   </td>
@@ -226,6 +229,7 @@ async function Collection({
   href: (change: Record<string, string | number>) => string;
   staff: boolean;
 }) {
+  const t = await getT();
   const data = await getPayments(branchId, from, to, page);
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   return (
@@ -235,22 +239,22 @@ async function Collection({
           <input type="hidden" name="view" value="collection" />
           {branchId && <input type="hidden" name="branch" value={branchId} />}
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">From</span>
+            <span className="font-medium">{t('From')}</span>
             <input type="date" name="from" defaultValue={data.from} className={control} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">To</span>
+            <span className="font-medium">{t('To')}</span>
             <input type="date" name="to" defaultValue={data.to} className={control} />
           </label>
           <button type="submit" className={`${control} font-medium hover:bg-zinc-50`}>
-            Show
+            {t('Show')}
           </button>
         </form>
       )}
       <div className="mb-4 flex flex-wrap gap-6 text-sm">
         <p>
           <span className="text-xs text-zinc-500">
-            Collected{' '}
+            {t('Collected')}{' '}
             {data.from === data.to
               ? `on ${formatDate(data.from)}`
               : `${formatDate(data.from)} to ${formatDate(data.to)}`}
@@ -260,25 +264,25 @@ async function Collection({
         </p>
         {PAYMENT_MODES.filter((m) => data.byMode[m]).map((m) => (
           <p key={m}>
-            <span className="text-xs text-zinc-500">{PAYMENT_MODE_LABEL[m]}</span>
+            <span className="text-xs text-zinc-500">{t(PAYMENT_MODE_LABEL[m])}</span>
             <br />
             <strong className="text-base">{formatRupees(data.byMode[m]!)}</strong>
           </p>
         ))}
       </div>
       {data.items.length === 0 ? (
-        <p className="text-sm text-zinc-500">No payments in this period.</p>
+        <p className="text-sm text-zinc-500">{t('No payments in this period.')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-zinc-200 text-xs text-zinc-500 uppercase dark:border-zinc-800">
               <tr>
-                <th className="py-2 pr-4 font-medium">Receipt</th>
-                <th className="py-2 pr-4 font-medium">Date</th>
-                <th className="py-2 pr-4 font-medium">Student</th>
-                <th className="py-2 pr-4 font-medium">Mode</th>
-                <th className="py-2 pr-4 font-medium">By</th>
-                <th className="py-2 text-right font-medium">Amount</th>
+                <th className="py-2 pr-4 font-medium">{t('Receipt')}</th>
+                <th className="py-2 pr-4 font-medium">{t('Date')}</th>
+                <th className="py-2 pr-4 font-medium">{t('Student')}</th>
+                <th className="py-2 pr-4 font-medium">{t('Mode')}</th>
+                <th className="py-2 pr-4 font-medium">{t('By')}</th>
+                <th className="py-2 text-right font-medium">{t('Amount')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
@@ -296,7 +300,7 @@ async function Collection({
                     </Link>
                   </td>
                   <td className="py-2 pr-4">
-                    {PAYMENT_MODE_LABEL[p.mode]}
+                    {t(PAYMENT_MODE_LABEL[p.mode])}
                     {p.reference && <span className="text-xs text-zinc-500"> · {p.reference}</span>}
                   </td>
                   <td className="py-2 pr-4 text-zinc-600 dark:text-zinc-400">
@@ -314,7 +318,7 @@ async function Collection({
   );
 }
 
-function Pager({
+async function Pager({
   page,
   pages,
   href,
@@ -323,12 +327,13 @@ function Pager({
   pages: number;
   href: (change: Record<string, string | number>) => string;
 }) {
+  const t = await getT();
   if (pages <= 1) return null;
   return (
     <div className="mt-4 flex items-center gap-3 text-sm">
       {page > 1 && (
         <Link href={href({ page: page - 1 })} className="underline">
-          Previous
+          {t('Previous')}
         </Link>
       )}
       <span className="text-zinc-500">
@@ -336,7 +341,7 @@ function Pager({
       </span>
       {page < pages && (
         <Link href={href({ page: page + 1 })} className="underline">
-          Next
+          {t('Next')}
         </Link>
       )}
     </div>

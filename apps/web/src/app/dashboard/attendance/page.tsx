@@ -22,6 +22,7 @@ import { CheckButton } from '@/features/attendance/check-button';
 import { getAttendanceDay } from '@/lib/daily-data';
 import { getBranches } from '@/lib/setup-data';
 import { getStudents } from '@/lib/student-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Attendance · Library Management' };
 
@@ -32,14 +33,15 @@ const time = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone: 'A
 
 /** The desk's register: check students in and out, see who is inside, who came late, who is absent. */
 export default async function AttendancePage({ searchParams }: PageProps<'/dashboard/attendance'>) {
+  const t = await getT();
   const params = await searchParams;
   const branches = (await getBranches()).filter((b) => b.isActive);
   if (branches.length === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Attendance" />
+        <PageHeader title={t('Attendance')} />
         <Card>
-          <p className="text-sm text-zinc-600">No branch yet: set up your library first.</p>
+          <p className="text-sm text-zinc-600">{t('No branch yet: set up your library first.')}</p>
         </Card>
       </div>
     );
@@ -90,13 +92,13 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Attendance"
-        description={`${branch.name} · ${isToday ? 'Today' : formatDate(date)}`}
+        title={t('Attendance')}
+        description={`${branch.name} · ${isToday ? t('Today') : formatDate(date)}`}
         actions={
           <form className="flex items-end gap-2" action="/dashboard/attendance">
             {branches.length > 1 && <input type="hidden" name="branch" value={branch.id} />}
             <label className="flex flex-col gap-1 text-xs text-zinc-500">
-              Day
+              {t('Day')}
               <input
                 type="date"
                 name="date"
@@ -106,11 +108,11 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
               />
             </label>
             <button type="submit" className={buttonClass('secondary')}>
-              Show
+              {t('Show')}
             </button>
             {!isToday && (
               <Link href={href({ date: '', view: '' })} className={buttonClass('ghost')}>
-                Today
+                {t('Today')}
               </Link>
             )}
           </form>
@@ -119,7 +121,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
 
       {branches.length > 1 && (
         <ChipLinks
-          label="Branch"
+          label={t('Branch')}
           items={branches.map((b) => ({
             href: `/dashboard/attendance?branch=${b.id}`,
             label: b.name,
@@ -128,32 +130,32 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
         />
       )}
 
-      <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t('Summary')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
-          label="Seats booked"
+          label={t('Seats booked')}
           value={day.bookedCount}
           detail="Students with a seat on this day"
         />
         <Stat
-          label="Came"
+          label={t('Came')}
           value={cameCount}
           tone="good"
-          detail={`${lateCount} late (more than 15 minutes)`}
+          detail={t('{n} late (more than 15 minutes)', { n: lateCount })}
         />
-        <Stat label="Inside now" value={isToday ? inside.length : '—'} />
+        <Stat label={t('Inside now')} value={isToday ? inside.length : '—'} />
         <Stat
-          label="Absent"
+          label={t('Absent')}
           value={day.absent.length}
           tone={day.absent.length ? 'warn' : 'plain'}
         />
       </section>
 
       {isToday && (
-        <Card title="Check in a student">
+        <Card title={t('Check in a student')}>
           <form action="/dashboard/attendance" className="flex flex-wrap gap-2" role="search">
             {branches.length > 1 && <input type="hidden" name="branch" value={branch.id} />}
             <label htmlFor="attendance-q" className="sr-only">
-              Name, mobile or admission number
+              {t('Name, mobile or admission number')}
             </label>
             <div className="relative min-w-60 flex-1">
               <Icon
@@ -164,7 +166,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
                 id="attendance-q"
                 name="q"
                 defaultValue={q}
-                placeholder="Name, mobile or admission no."
+                placeholder={t('Name, mobile or admission no.')}
                 autoComplete="off"
                 autoFocus
                 maxLength={100}
@@ -172,7 +174,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
               />
             </div>
             <button type="submit" className={buttonClass()}>
-              Find
+              {t('Find')}
             </button>
           </form>
           {found && (
@@ -214,10 +216,10 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
 
       <Card>
         <ChipLinks
-          label="Register"
+          label={t('Register')}
           items={views.map((v) => ({
             href: href({ view: v }),
-            label: ATTENDANCE_VIEW_LABEL[v],
+            label: t(ATTENDANCE_VIEW_LABEL[v]),
             current: v === view,
             count: counts[v],
           }))}
@@ -225,15 +227,15 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
         <div className="mt-4 overflow-x-auto">
           {view === 'absent' ? (
             day.absent.length === 0 ? (
-              <Empty>Everyone with a seat came.</Empty>
+              <Empty>{t('Everyone with a seat came.')}</Empty>
             ) : (
               <table className="w-full text-left text-sm">
                 <thead className="text-xs text-zinc-500 uppercase">
                   <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                    <th className="py-2 pr-4 font-medium">Student</th>
-                    <th className="py-2 pr-4 font-medium">Mobile</th>
-                    <th className="py-2 pr-4 font-medium">Seat</th>
-                    <th className="py-2 pr-4 font-medium">Shift starts</th>
+                    <th className="py-2 pr-4 font-medium">{t('Student')}</th>
+                    <th className="py-2 pr-4 font-medium">{t('Mobile')}</th>
+                    <th className="py-2 pr-4 font-medium">{t('Seat')}</th>
+                    <th className="py-2 pr-4 font-medium">{t('Shift starts')}</th>
                     {isToday && <th className="py-2" />}
                   </tr>
                 </thead>
@@ -280,7 +282,9 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
               visits={view === 'inside' ? inside : day.visits}
               isToday={isToday}
               empty={
-                view === 'inside' ? 'Nobody is checked in right now.' : 'Nobody came on this day.'
+                view === 'inside'
+                  ? t('Nobody is checked in right now.')
+                  : t('Nobody came on this day.')
               }
             />
           )}
@@ -288,12 +292,12 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
       </Card>
       {!isToday && (
         <p className="text-xs text-zinc-500">
-          Visits nobody checked out are closed at 23:59 of their day (marked “auto”).{' '}
+          {t('Visits nobody checked out are closed at 23:59 of their day (marked “auto”).')}{' '}
           <Link
             href={href({ date: addDays(date, 1) > today ? '' : addDays(date, 1) })}
             className="underline"
           >
-            Next day
+            {t('Next day')}
           </Link>
         </p>
       )}
@@ -301,7 +305,7 @@ export default async function AttendancePage({ searchParams }: PageProps<'/dashb
   );
 }
 
-function VisitTable({
+async function VisitTable({
   visits,
   isToday,
   empty,
@@ -310,15 +314,16 @@ function VisitTable({
   isToday: boolean;
   empty: string;
 }) {
+  const t = await getT();
   if (visits.length === 0) return <Empty>{empty}</Empty>;
   return (
     <table className="w-full text-left text-sm">
       <thead className="text-xs text-zinc-500 uppercase">
         <tr className="border-b border-zinc-200 dark:border-zinc-800">
-          <th className="py-2 pr-4 font-medium">Student</th>
-          <th className="py-2 pr-4 font-medium">Seat</th>
-          <th className="py-2 pr-4 font-medium">In</th>
-          <th className="py-2 pr-4 font-medium">Out</th>
+          <th className="py-2 pr-4 font-medium">{t('Student')}</th>
+          <th className="py-2 pr-4 font-medium">{t('Seat')}</th>
+          <th className="py-2 pr-4 font-medium">{t('In')}</th>
+          <th className="py-2 pr-4 font-medium">{t('Out')}</th>
           {isToday && <th className="py-2" />}
         </tr>
       </thead>
@@ -347,7 +352,7 @@ function VisitTable({
                   {time.format(new Date(v.checkOutAt))} {v.autoClosed && <Badge>auto</Badge>}
                 </>
               ) : (
-                <Badge tone="green">Inside</Badge>
+                <Badge tone="green">{t('Inside')}</Badge>
               )}
             </td>
             {isToday && (

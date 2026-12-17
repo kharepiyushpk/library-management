@@ -8,6 +8,7 @@ import { SelectField, TextField } from '@/components/ui/field';
 import { rupeeFields } from '@/lib/money-input';
 import { useFormValidation } from '@/lib/use-form-validation';
 import { createPlanAction } from './actions';
+import { useT } from '@/lib/i18n/client';
 
 const money = rupeeFields(
   {
@@ -28,6 +29,7 @@ const planChecks = {
 };
 
 export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Shift[] }) {
+  const t = useT();
   const activeShifts = shifts.filter((shift) => shift.isActive);
   const [state, action, pending] = useActionState(
     createPlanAction.bind(
@@ -42,7 +44,11 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
   const e = errorsFor(state.fieldErrors);
 
   if (activeShifts.length === 0) {
-    return <p className="text-sm text-zinc-500">Add a shift first; every plan is for one shift.</p>;
+    return (
+      <p className="text-sm text-zinc-500">
+        {t('Add a shift first; every plan is for one shift.')}
+      </p>
+    );
   }
 
   return (
@@ -53,11 +59,11 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
       className="grid gap-4 sm:grid-cols-3"
     >
       <div className="sm:col-span-3">
-        {state.error && <Alert kind="error">{state.error}</Alert>}
-        {state.success && <Alert kind="success">{state.success}</Alert>}
+        {state.error && <Alert kind="error">{t(state.error)}</Alert>}
+        {state.success && <Alert kind="success">{t(state.success)}</Alert>}
       </div>
       <SelectField
-        label="Shift"
+        label={t('Shift')}
         name="shiftId"
         defaultValue={v.shiftId ?? activeShifts[0]!.id}
         errors={e.shiftId}
@@ -69,7 +75,7 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         ))}
       </SelectField>
       <TextField
-        label="Duration"
+        label={t('Duration')}
         name="durationCount"
         type="number"
         min={1}
@@ -78,16 +84,16 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         required
       />
       <SelectField
-        label="Unit"
+        label={t('Unit')}
         name="durationUnit"
         defaultValue={v.durationUnit ?? 'MONTH'}
         errors={e.durationUnit}
       >
-        <option value="MONTH">Months</option>
-        <option value="DAY">Days</option>
+        <option value="MONTH">{t('Months')}</option>
+        <option value="DAY">{t('Days')}</option>
       </SelectField>
       <TextField
-        label="Price"
+        label={t('Price')}
         suffix="(₹)"
         name="price"
         inputMode="decimal"
@@ -96,44 +102,44 @@ export function AddPlanForm({ branchId, shifts }: { branchId: string; shifts: Sh
         required
       />
       <TextField
-        label="Admission fee"
+        label={t('Admission fee')}
         suffix="(₹)"
         name="admissionFee"
         inputMode="decimal"
         defaultValue={v.admissionFee}
         errors={e.admissionFee}
-        hint="One time, at joining."
+        hint={t('One time, at joining.')}
       />
       <TextField
-        label="Security deposit"
+        label={t('Security deposit')}
         suffix="(₹)"
         name="securityDeposit"
         inputMode="decimal"
         defaultValue={v.securityDeposit}
         errors={e.securityDeposit}
-        hint="Refundable."
+        hint={t('Refundable.')}
       />
       <TextField
-        label="Locker fee"
+        label={t('Locker fee')}
         suffix="(₹)"
         name="lockerFee"
         inputMode="decimal"
         defaultValue={v.lockerFee}
         errors={e.lockerFee}
-        hint="Per plan, if they take a locker."
+        hint={t('Per plan, if they take a locker.')}
       />
       <div className="sm:col-span-2">
         <TextField
-          label="Plan name (optional)"
+          label={t('Plan name (optional)')}
           name="name"
           defaultValue={v.name}
           errors={e.name}
-          hint="Left blank: shift and duration, e.g. Morning · 3 months."
+          hint={t('Left blank: shift and duration, e.g. Morning · 3 months.')}
         />
       </div>
       <div className="sm:col-span-3">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Adding…' : 'Add plan'}
+          {pending ? t('Adding…') : t('Add plan')}
         </Button>
       </div>
     </form>

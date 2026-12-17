@@ -22,6 +22,7 @@ import {
 } from './actions';
 import { OccupancyLegend, OccupancyRoom } from './occupancy-room';
 import { SeatPicker, type SeatChoice } from './seat-picker';
+import { useT } from '@/lib/i18n/client';
 
 type Mode = { kind: 'change' | 'swap' | 'end'; booking: Booking } | { kind: 'book' } | null;
 
@@ -40,6 +41,7 @@ export function BookingsPanel({
   today: string;
   canCancel: boolean;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<Mode>(null);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -66,10 +68,10 @@ export function BookingsPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && <Alert kind="error">{t(error)}</Alert>}
 
       {student.bookings.length === 0 ? (
-        <p className="text-sm text-zinc-500">No seat booked yet.</p>
+        <p className="text-sm text-zinc-500">{t('No seat booked yet.')}</p>
       ) : (
         <ul className="divide-y divide-zinc-100 dark:divide-zinc-900">
           {student.bookings.map((booking) => {
@@ -90,7 +92,8 @@ export function BookingsPanel({
                     <p className="text-xs text-zinc-500">
                       {booking.planName} · {formatDate(booking.startDate)} to{' '}
                       {formatDate(booking.endDate)}
-                      {booking.endedReason && ` · ${BOOKING_END_REASON_LABEL[booking.endedReason]}`}
+                      {booking.endedReason &&
+                        ` · ${t(BOOKING_END_REASON_LABEL[booking.endedReason])}`}
                       {booking.startDate > today &&
                         booking.status === 'ACTIVE' &&
                         ' · starts later'}
@@ -103,21 +106,21 @@ export function BookingsPanel({
                         className="px-3 py-1 text-xs"
                         onClick={() => setMode({ kind: 'change', booking })}
                       >
-                        Change seat
+                        {t('Change seat')}
                       </Button>
                       <Button
                         variant="secondary"
                         className="px-3 py-1 text-xs"
                         onClick={() => setMode({ kind: 'swap', booking })}
                       >
-                        Swap
+                        {t('Swap')}
                       </Button>
                       <Button
                         variant="secondary"
                         className="px-3 py-1 text-xs"
                         onClick={() => setMode({ kind: 'end', booking })}
                       >
-                        End early
+                        {t('End early')}
                       </Button>
                       {canCancel && (
                         <Button
@@ -134,7 +137,7 @@ export function BookingsPanel({
                             }
                           }}
                         >
-                          Cancel
+                          {t('Cancel')}
                         </Button>
                       )}
                     </div>
@@ -185,12 +188,14 @@ export function BookingsPanel({
         ) : (
           <div>
             <Button onClick={() => setMode({ kind: 'book' })}>
-              {counted.length ? 'Renew / book another seat' : 'Book a seat'}
+              {counted.length ? t('Renew / book another seat') : t('Book a seat')}
             </Button>
           </div>
         ))}
       {!canBook && (
-        <p className="text-sm text-zinc-500">Make the student active again to book a seat.</p>
+        <p className="text-sm text-zinc-500">
+          {t('Make the student active again to book a seat.')}
+        </p>
       )}
     </div>
   );
@@ -209,12 +214,13 @@ function EndForm({
   onClose: () => void;
   onSubmit: (date: string) => void;
 }) {
+  const t = useT();
   const earliest = booking.startDate > today ? booking.startDate : today;
   const [date, setDate] = useState(earliest);
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Last day at the seat</span>
+        <span className="font-medium">{t('Last day at the seat')}</span>
         <input
           type="date"
           className={dateInput}
@@ -225,10 +231,10 @@ function EndForm({
         />
       </label>
       <Button disabled={pending || !date} onClick={() => onSubmit(date)}>
-        End booking
+        {t('End booking')}
       </Button>
       <Button variant="secondary" onClick={onClose}>
-        Close
+        {t('Close')}
       </Button>
     </div>
   );
@@ -251,6 +257,7 @@ function MoveForm({
   /** target: a seat id (change) or the other booking's id (swap). */
   onSubmit: (target: string, fromDate: string) => void;
 }) {
+  const t = useT();
   const [fromDate, setFromDate] = useState(booking.startDate > today ? booking.startDate : today);
   const [occupancy, setOccupancy] = useState<Occupancy | null>(null);
   const [target, setTarget] = useState<{ seatId: string; id: string; label: string } | null>(null);
@@ -294,7 +301,7 @@ function MoveForm({
         Seat {booking.seatLabel} is kept until the day before.
       </p>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">From</span>
+        <span className="font-medium">{t('From')}</span>
         <input
           type="date"
           className={`${dateInput} w-44`}
@@ -304,7 +311,7 @@ function MoveForm({
           onChange={(e) => setFromDate(e.target.value)}
         />
       </label>
-      {error && <Alert kind="error">{error}</Alert>}
+      {error && <Alert kind="error">{t(error)}</Alert>}
       <div className={`flex flex-col gap-3 ${loading ? 'opacity-60' : ''}`}>
         {occupancy?.floors.map((floor) => (
           <div key={floor.id} className="flex flex-col gap-2">
@@ -340,13 +347,13 @@ function MoveForm({
           onClick={() => target && onSubmit(target.id, fromDate)}
         >
           {!target
-            ? 'Pick a seat'
+            ? t('Pick a seat')
             : kind === 'change'
               ? `Move to ${target.label}`
               : `Swap with ${target.label}`}
         </Button>
         <Button variant="secondary" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </div>
     </div>
@@ -370,6 +377,7 @@ function BookForm({
   onClose: () => void;
   onSubmit: (choice: SeatChoice) => void;
 }) {
+  const t = useT();
   const [choice, setChoice] = useState<SeatChoice | null>(null);
   return (
     <div className="flex flex-col gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
@@ -382,10 +390,10 @@ function BookForm({
       />
       <div className="flex flex-wrap gap-2">
         <Button disabled={pending || !choice?.seatId} onClick={() => choice && onSubmit(choice)}>
-          {pending ? 'Booking…' : 'Book seat'}
+          {pending ? t('Booking…') : t('Book seat')}
         </Button>
         <Button variant="secondary" onClick={onClose}>
-          Close
+          {t('Close')}
         </Button>
       </div>
     </div>

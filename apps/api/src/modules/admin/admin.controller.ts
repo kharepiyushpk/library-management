@@ -7,12 +7,14 @@ import {
   type AuthUser,
 } from '@libms/shared';
 import { PlatformAdminGuard } from '../../common/guards/platform-admin.guard.js';
+import { CrossTenant } from '../../common/tenant/tenant-context.js';
 import { idParam } from '../../common/utils/ids.js';
 import { AdminService } from './admin.service.js';
 
 /** Platform admin only (PLATFORM_ADMIN_EMAILS), whatever their role in their own library. */
 @Controller('admin')
 @UseGuards(PlatformAdminGuard)
+@CrossTenant()
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
 

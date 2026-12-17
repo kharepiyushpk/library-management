@@ -22,12 +22,14 @@ import { getStudentAttendance } from '@/lib/daily-data';
 import { getPlans } from '@/lib/setup-data';
 import { getStudentFees } from '@/lib/fee-data';
 import { getStudent } from '@/lib/student-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Student · Library Management' };
 
 export default async function StudentPage({
   params,
 }: PageProps<'/dashboard/students/[studentId]'>) {
+  const t = await getT();
   const { studentId } = await params;
   const { user } = await requireSession();
   const student = await getStudent(studentId);
@@ -40,25 +42,28 @@ export default async function StudentPage({
   const booking = student.currentBooking;
 
   const facts: [string, string | null][] = [
-    ['Mobile', student.phone],
-    ['WhatsApp', student.whatsapp],
-    ['Email', student.email],
-    ['Guardian', [student.guardianName, student.guardianPhone].filter(Boolean).join(' · ') || null],
-    ['Preparing for', student.examGoal],
-    ['Date of birth', student.dateOfBirth && formatDate(student.dateOfBirth)],
+    [t('Mobile'), student.phone],
+    [t('WhatsApp'), student.whatsapp],
+    [t('Email'), student.email],
     [
-      'ID proof',
-      student.idProofType &&
-        `${ID_PROOF_LABEL[student.idProofType]}${student.idProofLast4 ? ` ending ${student.idProofLast4}` : ''}`,
+      t('Guardian'),
+      [student.guardianName, student.guardianPhone].filter(Boolean).join(' · ') || null,
     ],
-    ['Joined on', formatDate(student.joinedOn)],
-    ['Address', student.address],
+    [t('Preparing for'), student.examGoal],
+    [t('Date of birth'), student.dateOfBirth && formatDate(student.dateOfBirth)],
+    [
+      t('ID proof'),
+      student.idProofType &&
+        `${t(ID_PROOF_LABEL[student.idProofType])}${student.idProofLast4 ? ` ${t('ending {last4}', { last4: student.idProofLast4 })}` : ''}`,
+    ],
+    [t('Joined on'), formatDate(student.joinedOn)],
+    [t('Address'), student.address],
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <Link href="/dashboard/students" className="text-sm underline">
-        Back to students
+        {t('Back to students')}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -66,7 +71,7 @@ export default async function StudentPage({
             {student.name}
             <span className="text-sm font-normal text-zinc-500">#{student.admissionNo}</span>
             <StudentBadge status={student.status} membership={student.membership} />
-            {student.messagesOff && <Badge>WhatsApp off</Badge>}
+            {student.messagesOff && <Badge>{t('WhatsApp off')}</Badge>}
           </h1>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             {student.branchName}
@@ -82,7 +87,7 @@ export default async function StudentPage({
         />
       </div>
 
-      <Card title="Seat bookings">
+      <Card title={t('Seat bookings')}>
         <BookingsPanel
           student={student}
           plans={plans}
@@ -91,7 +96,7 @@ export default async function StudentPage({
         />
       </Card>
 
-      <Card title="Fees">
+      <Card title={t('Fees')}>
         <FeesPanel
           fees={fees}
           bookings={student.bookings}
@@ -101,7 +106,7 @@ export default async function StudentPage({
         />
       </Card>
 
-      <Card title="Attendance this month">
+      <Card title={t('Attendance this month')}>
         <AttendanceSummary
           attendance={attendance}
           studentId={student.id}
@@ -118,7 +123,7 @@ export default async function StudentPage({
         )}
       </Card>
 
-      <Card title="Photo and ID proof">
+      <Card title={t('Photo and ID proof')}>
         <StudentFiles
           studentId={student.id}
           name={student.name}
@@ -127,7 +132,7 @@ export default async function StudentPage({
         />
       </Card>
 
-      <Card title="Details">
+      <Card title={t('Details')}>
         <dl className="mb-6 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
           {facts
             .filter(([, value]) => value)
@@ -140,7 +145,7 @@ export default async function StudentPage({
         </dl>
         {student.notes && <p className="mb-6 text-sm whitespace-pre-line">{student.notes}</p>}
         <details>
-          <summary className="cursor-pointer text-sm font-medium">Edit details</summary>
+          <summary className="cursor-pointer text-sm font-medium">{t('Edit details')}</summary>
           <div className="mt-4">
             <StudentEditForm student={student} />
           </div>
@@ -152,7 +157,7 @@ export default async function StudentPage({
 
 const time = new Intl.DateTimeFormat('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 
-function AttendanceSummary({
+async function AttendanceSummary({
   attendance,
   studentId,
   name,
@@ -163,21 +168,22 @@ function AttendanceSummary({
   name: string;
   canCheck: boolean;
 }) {
+  const t = await getT();
   const recent = attendance.visits.slice(0, 8);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex gap-8 text-sm">
           <div>
-            <p className="text-xs text-zinc-500">Days present</p>
+            <p className="text-xs text-zinc-500">{t('Days present')}</p>
             <p className="text-xl font-semibold tabular-nums">{attendance.daysPresent}</p>
           </div>
           <div>
-            <p className="text-xs text-zinc-500">Right now</p>
+            <p className="text-xs text-zinc-500">{t('Right now')}</p>
             <p className="text-xl font-semibold">
               {attendance.inside
                 ? `Inside since ${time.format(new Date(attendance.inside.checkInAt))}`
-                : 'Not inside'}
+                : t('Not inside')}
             </p>
           </div>
         </div>
@@ -191,7 +197,7 @@ function AttendanceSummary({
         )}
       </div>
       {recent.length === 0 ? (
-        <p className="text-sm text-zinc-500">No visits this month yet.</p>
+        <p className="text-sm text-zinc-500">{t('No visits this month yet.')}</p>
       ) : (
         <ul className="divide-y divide-zinc-100 text-sm dark:divide-zinc-900">
           {recent.map((v) => (

@@ -5,10 +5,12 @@ import { BranchForm } from '@/features/branches/branch-form';
 import { can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
 import { getBranches } from '@/lib/setup-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Branches · Library Management' };
 
 export default async function BranchesPage() {
+  const t = await getT();
   const { user } = await requireSession();
   const branches = await getBranches();
   const isOwner = can.manageBranches(user.role);
@@ -16,13 +18,13 @@ export default async function BranchesPage() {
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Branches</h1>
+        <h1 className="text-2xl font-semibold">{t('Branches')}</h1>
         {isOwner && (
           <Link
             href="/dashboard/setup"
             className="text-sm font-medium underline underline-offset-4"
           >
-            Open setup wizard
+            {t('Open setup wizard')}
           </Link>
         )}
       </div>
@@ -31,8 +33,12 @@ export default async function BranchesPage() {
         <Card>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {isOwner
-              ? 'No branches yet. The setup wizard walks you through branch, seats, shifts and plans.'
-              : 'You are not assigned to any branch yet. Ask the owner to assign you on the Staff page.'}
+              ? t(
+                  'No branches yet. The setup wizard walks you through branch, seats, shifts and plans.',
+                )
+              : t(
+                  'You are not assigned to any branch yet. Ask the owner to assign you on the Staff page.',
+                )}
           </p>
         </Card>
       ) : (
@@ -45,12 +51,11 @@ export default async function BranchesPage() {
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-semibold">{branch.name}</h2>
-                {!branch.isActive && <span className="text-xs text-zinc-500">Archived</span>}
+                {!branch.isActive && <span className="text-xs text-zinc-500">{t('Archived')}</span>}
               </div>
               {branch.city && <p className="text-sm text-zinc-500">{branch.city}</p>}
               <p className="mt-3 text-sm text-zinc-700 dark:text-zinc-300">
-                {branch.counts.floors} floors · {branch.counts.seats} seats · {branch.counts.shifts}{' '}
-                shifts · {branch.counts.plans} plans
+                {t('{floors} floors · {seats} seats · {shifts} shifts · {plans} plans', branch.counts)}
               </p>
             </Link>
           ))}
@@ -58,7 +63,7 @@ export default async function BranchesPage() {
       )}
 
       {isOwner && (
-        <Card title="Add a branch">
+        <Card title={t('Add a branch')}>
           <BranchForm />
         </Card>
       )}

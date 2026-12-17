@@ -14,6 +14,7 @@ import { can } from '@/lib/roles';
 import { requireSession } from '@/lib/session';
 import { getBranches, getShifts } from '@/lib/setup-data';
 import { getStudents } from '@/lib/student-data';
+import { getT } from '@/lib/i18n/server';
 
 export const metadata: Metadata = { title: 'Students · Library Management' };
 
@@ -21,6 +22,7 @@ const one = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) ?? '';
 
 export default async function StudentsPage({ searchParams }: PageProps<'/dashboard/students'>) {
+  const t = await getT();
   const params = await searchParams;
   const [{ user }, branches] = await Promise.all([requireSession(), getBranches()]);
   // With one branch it is always that one, so the shift filter shows straight away.
@@ -61,19 +63,19 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Students"
+        title={t('Students')}
         actions={
           <div className="flex flex-wrap gap-2">
             {can.importStudents(user.role) && (
               <Link href="/dashboard/students/import" className={buttonClass('secondary')}>
-                Import from Excel
+                {t('Import from Excel')}
               </Link>
             )}
             <Link
               href={`/dashboard/students/new${branchId ? `?branch=${branchId}` : ''}`}
               className={buttonClass()}
             >
-              Admit a student
+              {t('Admit a student')}
             </Link>
           </div>
         }
@@ -82,23 +84,23 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
       <Card>
         <form className="flex flex-wrap items-end gap-3" action="/dashboard/students">
           <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Search</span>
+            <span className="font-medium">{t('Search')}</span>
             <input
               name="q"
               defaultValue={query.q}
-              placeholder="Name, mobile or admission no."
+              placeholder={t('Name, mobile or admission no.')}
               className="w-64 rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
             />
           </label>
           {branches.length > 1 && (
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Branch</span>
+              <span className="font-medium">{t('Branch')}</span>
               <select
                 name="branch"
                 defaultValue={branchId}
                 className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
               >
-                <option value="">All branches</option>
+                <option value="">{t('All branches')}</option>
                 {branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name}
@@ -110,13 +112,13 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
           {branches.length === 1 && <input type="hidden" name="branch" value={branches[0]!.id} />}
           {shifts.length > 0 && (
             <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Shift</span>
+              <span className="font-medium">{t('Shift')}</span>
               <select
                 name="shift"
                 defaultValue={query.shiftId ?? ''}
                 className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900"
               >
-                <option value="">All shifts</option>
+                <option value="">{t('All shifts')}</option>
                 {shifts.map((shift) => (
                   <option key={shift.id} value={shift.id}>
                     {shift.name}
@@ -130,11 +132,11 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
             type="submit"
             className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"
           >
-            Search
+            {t('Search')}
           </button>
         </form>
 
-        <nav className="mt-4 flex flex-wrap gap-1" aria-label="Filter students">
+        <nav className="mt-4 flex flex-wrap gap-1" aria-label={t('Filter students')}>
           {STUDENT_FILTERS.map((filter: StudentFilter) => (
             <Link
               key={filter}
@@ -146,7 +148,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
                   : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300'
               }`}
             >
-              {STUDENT_FILTER_LABEL[filter]}
+              {t(STUDENT_FILTER_LABEL[filter])}
             </Link>
           ))}
         </nav>
@@ -154,14 +156,14 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
 
       <Card>
         <p className="mb-3 text-sm text-zinc-500">
-          {page.total} student{page.total === 1 ? '' : 's'}
+          {t(page.total === 1 ? '{n} student' : '{n} students', { n: page.total })}
         </p>
         <StudentTable students={page.items} showBranch={branches.length > 1 && !branchId} />
         {pages > 1 && (
           <div className="mt-4 flex items-center gap-3 text-sm">
             {page.page > 1 && (
               <Link href={href({ page: page.page - 1 })} className="underline">
-                Previous
+                {t('Previous')}
               </Link>
             )}
             <span className="text-zinc-500">
@@ -169,7 +171,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/dashboa
             </span>
             {page.page < pages && (
               <Link href={href({ page: page.page + 1 })} className="underline">
-                Next
+                {t('Next')}
               </Link>
             )}
           </div>

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { Role } from '@libms/shared';
 import { Icon, type IconName } from '@/components/ui/icons';
+import { useT } from '@/lib/i18n/client';
 
 interface NavLink {
   href: string;
@@ -46,8 +47,15 @@ function isCurrent(pathname: string, href: string) {
 }
 
 /** Side menu on wide screens; a menu button on phones. */
-export function DashboardNav({ role, platformAdmin = false }: { role: Role; platformAdmin?: boolean }) {
+export function DashboardNav({
+  role,
+  platformAdmin = false,
+}: {
+  role: Role;
+  platformAdmin?: boolean;
+}) {
   const pathname = usePathname();
+  const t = useT();
   const [openOn, setOpenOn] = useState<string | null>(null);
   // Open only on the page where it was opened: following a link closes it.
   const open = openOn === pathname;
@@ -62,24 +70,24 @@ export function DashboardNav({ role, platformAdmin = false }: { role: Role; plat
         onClick={() => setOpenOn(open ? null : pathname)}
       >
         <Icon name={open ? 'close' : 'menu'} />
-        Menu
+        {t('Menu')}
       </button>
       <nav
         id="dashboard-nav"
-        aria-label="Main"
+        aria-label={t('Main')}
         className={`${open ? 'flex' : 'hidden'} flex-col gap-5 md:flex`}
       >
         {SECTIONS.map((section) => {
           const links = [
             ...section.links.filter((link) => !link.roles || link.roles.includes(role)),
             ...(platformAdmin && section.title === 'Library'
-              ? [{ href: '/dashboard/admin', label: 'Platform admin', icon: 'shield' as const }]
+              ? [{ href: '/dashboard/admin', label: t('Platform admin'), icon: 'shield' as const }]
               : []),
           ];
           return (
             <div key={section.title} className="flex flex-col gap-0.5">
               <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                {section.title}
+                {t(section.title)}
               </p>
               {links.map((link) => {
                 const current = isCurrent(pathname, link.href);
@@ -95,7 +103,7 @@ export function DashboardNav({ role, platformAdmin = false }: { role: Role; plat
                     }`}
                   >
                     <Icon name={link.icon} />
-                    {link.label}
+                    {t(link.label)}
                   </Link>
                 );
               })}

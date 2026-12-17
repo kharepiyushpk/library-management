@@ -4,6 +4,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from 'react';
+import { FieldError } from './field-error';
 
 /** Shared look of text inputs, selects and text areas; red when aria-invalid. */
 export const controlClass =
@@ -46,11 +47,7 @@ function Wrapper({
           {hint}
         </p>
       )}
-      {errors?.length ? (
-        <p id={`${name}-error`} className="text-xs text-red-600 dark:text-red-400" role="alert">
-          {errors.join(' · ')}
-        </p>
-      ) : null}
+      {errors?.length ? <FieldError id={`${name}-error`} errors={errors} /> : null}
     </div>
   );
 }

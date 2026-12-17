@@ -1,12 +1,14 @@
 import type { Report, ReportColumnType } from '@libms/shared';
 import { formatCell } from './format-cell';
+import { getT } from '@/lib/i18n/server';
 
 const numeric = (type: ReportColumnType) => type !== 'text' && type !== 'date';
 
 /** The report's rows with a totals line; wide tables scroll sideways, print shows everything. */
-export function ReportTable({ report }: { report: Report }) {
+export async function ReportTable({ report }: { report: Report }) {
+  const t = await getT();
   if (report.rows.length === 0)
-    return <p className="py-8 text-center text-sm text-zinc-500">Nothing in this period.</p>;
+    return <p className="py-8 text-center text-sm text-zinc-500">{t('Nothing in this period.')}</p>;
   const hasTotals = Object.keys(report.totals).length > 0;
   return (
     <div className="overflow-x-auto print:overflow-visible">
@@ -19,7 +21,7 @@ export function ReportTable({ report }: { report: Report }) {
                 scope="col"
                 className={`py-2 pr-4 font-medium whitespace-nowrap ${numeric(c.type) ? 'text-right' : ''}`}
               >
-                {c.label}
+                {t(c.label)}
               </th>
             ))}
           </tr>
@@ -49,7 +51,7 @@ export function ReportTable({ report }: { report: Report }) {
                   {c.key in report.totals
                     ? formatCell(report.totals[c.key]!, c.type)
                     : i === 0
-                      ? 'Total'
+                      ? t('Total')
                       : ''}
                 </td>
               ))}

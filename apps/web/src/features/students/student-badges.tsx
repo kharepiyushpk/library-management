@@ -1,9 +1,12 @@
+'use client';
+
 import {
   MEMBERSHIP_LABEL,
   STUDENT_STATUS_LABEL,
   type Membership,
   type StudentStatus,
 } from '@libms/shared';
+import { useT } from '@/lib/i18n/client';
 
 const MEMBERSHIP_STYLE: Record<Membership, string> = {
   ACTIVE: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
@@ -23,18 +26,19 @@ export function StudentBadge({
   status: StudentStatus;
   membership: Membership;
 }) {
+  const t = useT();
   if (status !== 'ACTIVE') {
     return (
       <span
         className={`${pill} ${status === 'BLOCKED' ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' : MEMBERSHIP_STYLE.EXPIRED}`}
       >
-        {STUDENT_STATUS_LABEL[status]}
+        {t(STUDENT_STATUS_LABEL[status])}
       </span>
     );
   }
   return (
     <span className={`${pill} ${MEMBERSHIP_STYLE[membership]}`}>
-      {MEMBERSHIP_LABEL[membership]}
+      {t(MEMBERSHIP_LABEL[membership])}
     </span>
   );
 }
